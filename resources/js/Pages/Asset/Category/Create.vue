@@ -19,6 +19,8 @@ import {
     DialogTitle,
 } from "@/Components/ui/dialog";
 
+import { IconCategory } from "@tabler/icons-vue";
+
 const props = defineProps({
     open: {
         type: Boolean,
@@ -118,52 +120,61 @@ const submit = () => {
     <Dialog :open="props.open" @update:open="emit('update:open', $event)">
         <DialogContent class="sm:max-w-xl">
             <DialogHeader>
-                <DialogTitle>
-                    {{
-                        props.mode === "create"
-                            ? "Tambah Kategori Aset"
-                            : "Edit Kategori Aset"
-                    }}
-                </DialogTitle>
-
-                <DialogDescription>
-                    {{
-                        props.mode === "create"
-                            ? "Lengkapi informasi kategori untuk mengelompokkan aset IT perusahaan."
-                            : "Perbarui informasi kategori aset sesuai kebutuhan."
-                    }}
-                </DialogDescription>
+                <div class="flex items-center gap-3">
+                    <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                        <IconCategory class="size-5" />
+                    </div>
+                    <div>
+                        <DialogTitle class="text-base font-bold text-foreground">
+                            {{
+                                props.mode === "create"
+                                    ? "Tambah Kategori Aset"
+                                    : "Edit Kategori Aset"
+                            }}
+                        </DialogTitle>
+                        <DialogDescription class="text-xs text-muted-foreground mt-0.5">
+                            {{
+                                props.mode === "create"
+                                    ? "Lengkapi informasi kategori untuk mengelompokkan aset IT perusahaan."
+                                    : "Perbarui informasi kategori aset sesuai kebutuhan."
+                            }}
+                        </DialogDescription>
+                    </div>
+                </div>
             </DialogHeader>
 
-            <form @submit.prevent="submit" class="space-y-5">
+            <form @submit.prevent="submit" class="space-y-4 pt-2">
                 <!-- Kode Kategori -->
-                <div class="space-y-2">
-                    <Label for="code">Kode Kategori</Label>
+                <div class="space-y-1.5">
+                    <Label for="code" class="text-xs font-semibold">Kode Kategori <span class="text-red-500">*</span></Label>
 
                     <Input
                         id="code"
                         v-model="form.code"
-                        placeholder="Contoh: LAPTOP"
+                        placeholder="Contoh: LAPTOP, SERVER, SWITCH"
                         maxlength="20"
+                        class="font-mono uppercase text-sm"
+                        @input="form.code = form.code.toUpperCase()"
                         :disabled="form.processing"
                     />
 
-                    <p class="text-xs text-muted-foreground">
-                        Gunakan kode unik untuk setiap kategori aset.
+                    <p class="text-[11px] text-muted-foreground">
+                        Gunakan kode singkat unik tanpa spasi untuk identifikasi aset.
                     </p>
 
                     <InputError :message="form.errors.code" />
                 </div>
 
                 <!-- Nama Kategori -->
-                <div class="space-y-2">
-                    <Label for="name">Nama Kategori</Label>
+                <div class="space-y-1.5">
+                    <Label for="name" class="text-xs font-semibold">Nama Kategori <span class="text-red-500">*</span></Label>
 
                     <Input
                         id="name"
                         v-model="form.name"
-                        placeholder="Contoh: Laptop"
+                        placeholder="Contoh: Laptop & Komputer Jinjing"
                         maxlength="100"
+                        class="text-sm"
                         :disabled="form.processing"
                     />
 
@@ -171,17 +182,18 @@ const submit = () => {
                 </div>
 
                 <!-- Deskripsi -->
-                <div class="space-y-2">
-                    <Label for="description">
+                <div class="space-y-1.5">
+                    <Label for="description" class="text-xs font-semibold">
                         Deskripsi
-                        <span class="text-muted-foreground"> (Opsional) </span>
+                        <span class="text-muted-foreground font-normal"> (Opsional) </span>
                     </Label>
 
                     <Textarea
                         id="description"
                         v-model="form.description"
-                        placeholder="Masukkan deskripsi kategori aset..."
-                        rows="4"
+                        placeholder="Tuliskan keterangan lingkup aset yang termasuk dalam kategori ini..."
+                        rows="3"
+                        class="text-sm resize-none"
                         :disabled="form.processing"
                     />
 
@@ -189,7 +201,7 @@ const submit = () => {
                 </div>
 
                 <!-- Action -->
-                <div class="flex justify-end gap-2 border-t pt-5">
+                <div class="flex justify-end gap-2 border-t pt-4">
                     <Button
                         type="button"
                         variant="outline"

@@ -135,7 +135,7 @@ class AssetRequest extends FormRequest
             'status' => [
                 'required',
                 'string',
-                Rule::in(['available', 'assigned', 'maintenance', 'retired']),
+                Rule::in(['available', 'assigned', 'maintenance', 'retired', 'procurement']),
             ],
 
             'notes' => [

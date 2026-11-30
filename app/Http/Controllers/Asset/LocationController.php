@@ -15,43 +15,9 @@ use Throwable;
 
 class LocationController extends Controller
 {
-    public function index(): Response
+    public function index(): RedirectResponse
     {
-        $locations = Location::query()
-            ->select([
-                'id',
-                'code',
-                'location_name',
-                'building',
-                'floor',
-                'room',
-                'description',
-                'created_at',
-            ])
-            ->withCount('assets')
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
-            ->paginate(request()->load ?? 10)
-            ->withQueryString();
-
-        return inertia('Asset/Location/Index', [
-            'pageSettings' => fn() => LocationPage::index(),
-
-            'locations' => fn() => LocationResource::collection($locations)
-                ->additional([
-                    'meta' => [
-                        'has_pages' => $locations->hasPages(),
-                    ],
-                ]),
-
-            'state' => fn() => [
-                'page' => request()->page ?? 1,
-                'search' => request()->search ?? '',
-                'load' => request()->load ?? 10,
-            ],
-
-            'items' => fn() => LocationPage::breadcrumbs(),
-        ]);
+        return to_route('assets.index', ['tab' => 'location']);
     }
 
     public function store(LocationRequest $request): RedirectResponse
@@ -99,14 +65,14 @@ class LocationController extends Controller
 
             flashMessage(MessageType::UPDATED->message('Lokasi'));
 
-            return to_route('assets.index');
+            return to_route('assets.index', ['tab' => 'location']);
         } catch (Throwable $e) {
             flashMessage(
                 MessageType::ERROR->message(error: $e->getMessage()),
                 'error'
             );
 
-            return to_route('assets.index');
+            return to_route('assets.index', ['tab' => 'location']);
         }
     }
 
@@ -123,21 +89,21 @@ class LocationController extends Controller
                     'error'
                 );
 
-                return to_route('assets.index');
+                return to_route('assets.index', ['tab' => 'location']);
             }
 
             $location->delete();
 
             flashMessage(MessageType::DELETE->message('Lokasi'));
 
-            return to_route('assets.index');
+            return to_route('assets.index', ['tab' => 'location']);
         } catch (Throwable $e) {
             flashMessage(
                 MessageType::ERROR->message(error: $e->getMessage()),
                 'error'
             );
 
-            return to_route('assets.index');
+            return to_route('assets.index', ['tab' => 'location']);
         }
     }
 }

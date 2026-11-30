@@ -34,6 +34,9 @@ import {
     IconPencil,
     IconTrash,
     IconMapPin,
+    IconBuildingSkyscraper,
+    IconDoor,
+    IconDevices,
 } from "@tabler/icons-vue";
 
 import { deleteAction } from "@/lib/utils";
@@ -75,11 +78,12 @@ const links = computed(() => {
 // ========================================
 
 const params = reactive({
-    page: props.state.location_page ?? 1,
-    search: props.state.location_search ?? "",
-    load: props.state.location_load ?? 10,
-    field: props.state.location_field ?? "created_at",
-    direction: props.state.location_direction ?? "desc",
+    tab: "location",
+    page: props.state.page ?? 1,
+    search: props.state.search ?? "",
+    load: props.state.load ?? 10,
+    field: props.state.field ?? "created_at",
+    direction: props.state.direction ?? "desc",
 });
 
 const onSortTable = (field) => {
@@ -91,25 +95,14 @@ const onSortTable = (field) => {
     }
 
     params.page = 1;
+    params.tab = "location";
 
-    router.get(
-        route("assets.index"),
-        {
-            ...props.state,
-            location_page: params.page,
-            location_search: params.search,
-            location_load: params.load,
-            location_field: params.field,
-            location_direction: params.direction,
-            tab: "location",
-        },
-        {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            only: ["locations", "state"],
-        },
-    );
+    router.get(route("assets.index"), params, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        only: ["locations", "state"],
+    });
 };
 
 // ========================================
@@ -122,7 +115,7 @@ const openEditLocation = (location) => {
 </script>
 
 <template>
-    <!-- Filter -->
+    <!-- Filter Bar -->
     <div class="px-4">
         <Filter
             v-model:params="params"
@@ -134,32 +127,32 @@ const openEditLocation = (location) => {
         <ShowFilter :params="params" />
     </div>
 
-    <!-- Content -->
+    <!-- Content Table -->
     <CardContent class="p-0 [&_td]:whitespace-nowrap [&_td]:px-6 [&_th]:px-6">
         <!-- Empty State -->
         <EmptyState
             v-if="locations.length === 0"
             :icon="IconMapPin"
-            title="Belum Ada Lokasi"
-            subtitle="Belum ada lokasi aset yang tercatat dalam sistem."
+            title="Belum Ada Lokasi Aset"
+            subtitle="Belum ada lokasi atau penempatan aset yang tercatat dalam sistem."
         />
 
         <!-- Location Table -->
         <div v-else class="w-full overflow-x-auto">
             <Table class="w-full">
-                <TableHeader>
-                    <TableRow>
-                        <TableHead class="w-12">#</TableHead>
+                <TableHeader class="bg-muted/30">
+                    <TableRow class="hover:bg-transparent">
+                        <TableHead class="w-12 font-bold text-foreground">#</TableHead>
 
                         <!-- Kode Lokasi -->
                         <TableHead>
                             <Button
                                 variant="ghost"
-                                class="inline-flex group"
+                                class="inline-flex group px-0 font-bold hover:bg-transparent text-foreground"
                                 @click="onSortTable('code')"
                             >
                                 Kode Lokasi
-                                <IconArrowsDownUp class="ml-2 size-4" />
+                                <IconArrowsDownUp class="ml-2 size-3.5 text-muted-foreground group-hover:text-foreground" />
                             </Button>
                         </TableHead>
 
@@ -167,31 +160,29 @@ const openEditLocation = (location) => {
                         <TableHead>
                             <Button
                                 variant="ghost"
-                                class="inline-flex group"
+                                class="inline-flex group px-0 font-bold hover:bg-transparent text-foreground"
                                 @click="onSortTable('location_name')"
                             >
                                 Nama Lokasi
-                                <IconArrowsDownUp class="ml-2 size-4" />
+                                <IconArrowsDownUp class="ml-2 size-3.5 text-muted-foreground group-hover:text-foreground" />
                             </Button>
                         </TableHead>
 
-                        <!-- Gedung -->
-                        <TableHead>Gedung</TableHead>
-
-                        <!-- Lantai -->
-                        <TableHead>Lantai</TableHead>
+                        <!-- Gedung & Lantai -->
+                        <TableHead class="font-bold text-foreground">Gedung & Lantai</TableHead>
 
                         <!-- Ruangan -->
-                        <TableHead>Ruangan</TableHead>
-
-                        <!-- Deskripsi -->
-                        <TableHead>Deskripsi</TableHead>
+                        <TableHead class="font-bold text-foreground">Ruangan</TableHead>
 
                         <!-- Jumlah Aset -->
-                        <TableHead class="text-center"> Jumlah Aset </TableHead>
+                        <TableHead class="text-center font-bold text-foreground">
+                            Aset Terpasang
+                        </TableHead>
 
                         <!-- Aksi -->
-                        <TableHead class="text-center"> Aksi </TableHead>
+                        <TableHead class="text-center font-bold text-foreground">
+                            Aksi
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
 
@@ -199,9 +190,10 @@ const openEditLocation = (location) => {
                     <TableRow
                         v-for="(location, index) in locations"
                         :key="location.id"
+                        class="hover:bg-muted/40 transition-colors"
                     >
                         <!-- Nomor -->
-                        <TableCell>
+                        <TableCell class="text-xs font-medium text-muted-foreground">
                             {{
                                 index +
                                 1 +
@@ -211,51 +203,59 @@ const openEditLocation = (location) => {
                         </TableCell>
 
                         <!-- Kode Lokasi -->
-                        <TableCell class="font-medium">
+                        <TableCell>
                             <span
-                                class="inline-flex rounded-md bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-600 dark:text-cyan-400"
+                                class="inline-flex items-center rounded-md bg-cyan-500/10 px-2.5 py-1 text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 border border-cyan-500/20"
                             >
                                 {{ location.code }}
                             </span>
                         </TableCell>
 
-                        <!-- Nama Lokasi -->
+                        <!-- Nama Lokasi & Deskripsi -->
                         <TableCell>
-                            <span class="font-medium">
-                                {{ location.location_name }}
-                            </span>
+                            <div class="flex items-start gap-2.5">
+                                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 mt-0.5">
+                                    <IconMapPin class="size-4" />
+                                </div>
+                                <div class="space-y-0.5">
+                                    <span class="font-semibold text-sm text-foreground block">
+                                        {{ location.location_name }}
+                                    </span>
+                                    <span class="text-xs text-muted-foreground line-clamp-1">
+                                        {{ location.description || "Tidak ada deskripsi tambahan." }}
+                                    </span>
+                                </div>
+                            </div>
                         </TableCell>
 
-                        <!-- Gedung -->
+                        <!-- Gedung & Lantai -->
                         <TableCell>
-                            {{ location.building || "-" }}
-                        </TableCell>
-
-                        <!-- Lantai -->
-                        <TableCell>
-                            {{ location.floor || "-" }}
+                            <div class="space-y-0.5 text-xs">
+                                <div class="flex items-center gap-1.5 font-medium text-foreground">
+                                    <IconBuildingSkyscraper class="size-3.5 text-cyan-600 dark:text-cyan-400" />
+                                    <span>{{ location.building || "Gedung Utama" }}</span>
+                                </div>
+                                <div v-if="location.floor" class="text-muted-foreground pl-5 text-[11px]">
+                                    Lantai: {{ location.floor }}
+                                </div>
+                            </div>
                         </TableCell>
 
                         <!-- Ruangan -->
                         <TableCell>
-                            {{ location.room || "-" }}
-                        </TableCell>
-
-                        <!-- Deskripsi -->
-                        <TableCell>
-                            <div class="max-w-72 whitespace-normal">
-                                <span class="text-sm text-muted-foreground">
-                                    {{ location.description || "-" }}
-                                </span>
+                            <div class="flex items-center gap-1.5 text-xs text-foreground">
+                                <IconDoor class="size-3.5 text-muted-foreground" />
+                                <span class="font-medium">{{ location.room || "-" }}</span>
                             </div>
                         </TableCell>
 
                         <!-- Jumlah Aset -->
                         <TableCell class="text-center">
                             <span
-                                class="inline-flex min-w-10 items-center justify-center rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-600 dark:text-cyan-400"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                             >
-                                {{ location.assets_count ?? 0 }}
+                                <IconDevices class="size-3.5 text-cyan-600 dark:text-cyan-400" />
+                                {{ location.assets_count ?? 0 }} Unit
                             </span>
                         </TableCell>
 
@@ -268,26 +268,24 @@ const openEditLocation = (location) => {
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            class="size-9 rounded-lg"
+                                            class="size-8 rounded-lg hover:bg-muted"
                                             title="Menu aksi"
                                         >
-                                            <IconDotsVertical class="size-5" />
+                                            <IconDotsVertical class="size-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
 
                                     <DropdownMenuContent
                                         align="end"
-                                        class="w-40"
+                                        class="w-44 border border-slate-200 dark:border-slate-800 shadow-md"
                                     >
                                         <!-- Edit -->
                                         <DropdownMenuItem
                                             @select="openEditLocation(location)"
-                                            class="cursor-pointer"
+                                            class="cursor-pointer font-medium"
                                         >
-                                            <IconPencil
-                                                class="mr-2 size-4 text-blue-500"
-                                            />
-                                            Edit
+                                            <IconPencil class="mr-2 size-4 text-cyan-600" />
+                                            Edit Lokasi
                                         </DropdownMenuItem>
 
                                         <DropdownMenuSeparator />
@@ -306,12 +304,10 @@ const openEditLocation = (location) => {
                                         >
                                             <button
                                                 type="button"
-                                                class="flex w-full items-center rounded-sm px-2 py-1.5 text-sm text-red-500 outline-none transition hover:bg-red-500/10"
+                                                class="flex w-full items-center rounded-sm px-2 py-1.5 text-sm font-medium text-red-600 outline-none transition hover:bg-red-500/10"
                                             >
-                                                <IconTrash
-                                                    class="mr-2 size-4"
-                                                />
-                                                Hapus
+                                                <IconTrash class="mr-2 size-4" />
+                                                Hapus Lokasi
                                             </button>
                                         </AlertAction>
                                     </DropdownMenuContent>
@@ -327,9 +323,9 @@ const openEditLocation = (location) => {
     <!-- Pagination -->
     <CardFooter
         v-if="locations.length > 0 && meta.has_pages"
-        class="flex w-full flex-col items-center justify-between gap-y-2 border-t py-3 lg:flex-row"
+        class="flex w-full flex-col items-center justify-between gap-y-2 border-t py-3 lg:flex-row px-6"
     >
-        <p class="text-sm text-muted-foreground">
+        <p class="text-xs text-muted-foreground">
             Menampilkan
             <span class="font-medium text-cyan-600">
                 {{ meta.from ?? 0 }}
@@ -339,7 +335,7 @@ const openEditLocation = (location) => {
                 {{ meta.to ?? 0 }}
             </span>
             dari
-            <span class="font-medium">
+            <span class="font-medium text-foreground">
                 {{ meta.total ?? 0 }}
             </span>
             lokasi

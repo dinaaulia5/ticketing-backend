@@ -80,7 +80,19 @@ class Asset extends Model
 
     public function assignments(): HasMany
     {
-        return $this->hasMany(AssetAssignment::class, 'asset_id', 'id');
+        return $this->hasMany(AssetAssignment::class, 'asset_id', 'id')->orderByDesc('assigned_at');
+    }
+
+    public function currentAssignment()
+    {
+        return $this->hasOne(AssetAssignment::class, 'asset_id', 'id')
+            ->whereNull('returned_at')
+            ->orderByDesc('assigned_at');
+    }
+
+    public function ticketAssets(): HasMany
+    {
+        return $this->hasMany(\App\Models\Ticket\TicketAsset::class, 'asset_id', 'id');
     }
 
     public function maintenanceLogs(): HasMany

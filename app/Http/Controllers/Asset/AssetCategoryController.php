@@ -14,41 +14,9 @@ use Throwable;
 
 class AssetCategoryController extends Controller
 {
-    public function index(): Response
+    public function index(): RedirectResponse
     {
-        $categories = AssetCategory::query()
-            ->select([
-                'id',
-                'code',
-                'name',
-                'description',
-                'created_at',
-            ])
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
-            ->paginate(request()->load ?? 10)
-            ->withQueryString();
-
-        return inertia('Asset/Index', [
-            'pageSettings' => fn() => AssetCategoryPage::index(),
-
-            'categories' => fn() => AssetCategoryResource::collection($categories)
-                ->additional([
-                    'meta' => [
-                        'has_pages' => $categories->hasPages(),
-                    ],
-                ]),
-
-            'state' => fn() => [
-                'page' => request()->page ?? 1,
-                'search' => request()->search ?? '',
-                'load' => request()->load ?? 10,
-                'field' => request()->field ?? 'created_at',
-                'direction' => request()->direction ?? 'desc',
-            ],
-
-            'items' => fn() => AssetCategoryPage::breadcrumbs(),
-        ]);
+        return to_route('assets.index', ['tab' => 'category']);
     }
 
     public function store(AssetCategoryRequest $request): RedirectResponse
@@ -112,21 +80,21 @@ class AssetCategoryController extends Controller
                     'error'
                 );
 
-                return to_route('asset-categories.index');
+                return to_route('assets.index', ['tab' => 'category']);
             }
 
             $category->delete();
 
             flashMessage(MessageType::DELETE->message('Kategori Aset'));
 
-            return to_route('asset-categories.index');
+            return to_route('assets.index', ['tab' => 'category']);
         } catch (Throwable $e) {
             flashMessage(
                 MessageType::ERROR->message(error: $e->getMessage()),
                 'error'
             );
 
-            return to_route('asset-categories.index');
+            return to_route('assets.index', ['tab' => 'category']);
         }
     }
 }

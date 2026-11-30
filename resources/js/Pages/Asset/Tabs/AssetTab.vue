@@ -257,16 +257,20 @@ const openEditAsset = (asset) => {
                                     'bg-amber-500/10 text-amber-600 dark:text-amber-400':
                                         asset.status === 'maintenance',
 
+                                    'bg-purple-500/10 text-purple-600 dark:text-purple-400':
+                                        asset.status === 'procurement',
+
                                     'bg-gray-500/10 text-gray-600 dark:text-gray-400':
                                         asset.status === 'retired',
                                 }"
                             >
                                 {{
                                     {
-                                        available: "Available",
-                                        assigned: "Assigned",
+                                        available: "Tersedia",
+                                        assigned: "Digunakan",
                                         maintenance: "Maintenance",
-                                        retired: "Retired",
+                                        procurement: "Pengadaan (Procurement)",
+                                        retired: "Afkir / Retired",
                                     }[asset.status] || asset.status
                                 }}
                             </span>

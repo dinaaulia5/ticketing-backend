@@ -5,9 +5,6 @@ import {
     IconList,
     IconCategory,
     IconMapPin,
-    IconUsers,
-    IconTool,
-    IconPaperclip,
 } from "@tabler/icons-vue";
 
 const props = defineProps({
@@ -43,7 +40,7 @@ const emit = defineEmits(["update:modelValue"]);
                 <!-- KATEGORI -->
                 <TabsTrigger
                     value="category"
-                    class="h-10 shrink-0 min-w-[160px] gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-[state=active]:!bg-cyan-500 data-[state=active]:!text-white data-[state=active]:!shadow-md"
+                    class="h-10 shrink-0 min-w-[150px] gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-[state=active]:!bg-cyan-500 data-[state=active]:!text-white data-[state=active]:!shadow-md"
                 >
                     <IconCategory class="size-4 shrink-0" />
                     <span class="whitespace-nowrap">Kategori Aset</span>
@@ -55,34 +52,7 @@ const emit = defineEmits(["update:modelValue"]);
                     class="h-10 shrink-0 min-w-[130px] gap-2 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-active:!bg-cyan-500 data-active:!text-white data-active:!shadow-md dark:data-active:!bg-cyan-500 dark:data-active:!text-white"
                 >
                     <IconMapPin class="size-4 shrink-0" />
-                    <span>Lokasi</span>
-                </TabsTrigger>
-
-                <!-- PENUGASAN -->
-                <TabsTrigger
-                    value="assignment"
-                    class="h-10 shrink-0 min-w-[130px] gap-2 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-active:!bg-cyan-500 data-active:!text-white data-active:!shadow-md dark:data-active:!bg-cyan-500 dark:data-active:!text-white"
-                >
-                    <IconUsers class="size-4 shrink-0" />
-                    <span>Penugasan</span>
-                </TabsTrigger>
-
-                <!-- PERAWATAN -->
-                <TabsTrigger
-                    value="maintenance"
-                    class="h-10 shrink-0 min-w-[130px] gap-2 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-active:!bg-cyan-500 data-active:!text-white data-active:!shadow-md dark:data-active:!bg-cyan-500 dark:data-active:!text-white"
-                >
-                    <IconTool class="size-4 shrink-0" />
-                    <span>Perawatan</span>
-                </TabsTrigger>
-
-                <!-- LAMPIRAN -->
-                <TabsTrigger
-                    value="attachment"
-                    class="h-10 shrink-0 min-w-[130px] gap-2 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-cyan-500/10 hover:text-cyan-600 data-active:!bg-cyan-500 data-active:!text-white data-active:!shadow-md dark:data-active:!bg-cyan-500 dark:data-active:!text-white"
-                >
-                    <IconPaperclip class="size-4 shrink-0" />
-                    <span>Lampiran</span>
+                    <span>Lokasi Aset</span>
                 </TabsTrigger>
             </TabsList>
         </div>

@@ -19,6 +19,8 @@ import {
     DialogTitle,
 } from "@/Components/ui/dialog";
 
+import { IconMapPin } from "@tabler/icons-vue";
+
 const props = defineProps({
     open: {
         type: Boolean,
@@ -124,84 +126,88 @@ const submit = () => {
     <Dialog :open="props.open" @update:open="emit('update:open', $event)">
         <DialogContent class="sm:max-w-xl">
             <DialogHeader>
-                <DialogTitle>
-                    {{
-                        props.mode === "create"
-                            ? "Tambah Lokasi"
-                            : "Edit Lokasi"
-                    }}
-                </DialogTitle>
-
-                <DialogDescription>
-                    {{
-                        props.mode === "create"
-                            ? "Lengkapi informasi lokasi untuk mencatat penempatan aset IT perusahaan."
-                            : "Perbarui informasi lokasi sesuai kebutuhan."
-                    }}
-                </DialogDescription>
+                <div class="flex items-center gap-3">
+                    <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                        <IconMapPin class="size-5" />
+                    </div>
+                    <div>
+                        <DialogTitle class="text-base font-bold text-foreground">
+                            {{
+                                props.mode === "create"
+                                    ? "Tambah Lokasi Aset"
+                                    : "Edit Lokasi Aset"
+                            }}
+                        </DialogTitle>
+                        <DialogDescription class="text-xs text-muted-foreground mt-0.5">
+                            {{
+                                props.mode === "create"
+                                    ? "Lengkapi detail lokasi penempatan fisik aset (gedung, lantai, ruangan)."
+                                    : "Perbarui informasi penempatan lokasi aset sesuai kebutuhan."
+                            }}
+                        </DialogDescription>
+                    </div>
+                </div>
             </DialogHeader>
 
-            <form @submit.prevent="submit" class="space-y-5">
-                <!-- Kode Lokasi -->
-                <div class="space-y-2">
-                    <Label for="code">Kode Lokasi</Label>
+            <form @submit.prevent="submit" class="space-y-4 pt-2">
+                <!-- Kode & Nama Lokasi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <Label for="loc_code" class="text-xs font-semibold">Kode Lokasi <span class="text-red-500">*</span></Label>
 
-                    <Input
-                        id="code"
-                        v-model="form.code"
-                        placeholder="Contoh: LOC-001"
-                        maxlength="20"
-                        :disabled="form.processing"
-                    />
+                        <Input
+                            id="loc_code"
+                            v-model="form.code"
+                            placeholder="Contoh: LOC-HO-01"
+                            maxlength="20"
+                            class="font-mono uppercase text-sm"
+                            @input="form.code = form.code.toUpperCase()"
+                            :disabled="form.processing"
+                        />
 
-                    <p class="text-xs text-muted-foreground">
-                        Gunakan kode unik untuk setiap lokasi.
-                    </p>
+                        <InputError :message="form.errors.code" />
+                    </div>
 
-                    <InputError :message="form.errors.code" />
+                    <div class="space-y-1.5">
+                        <Label for="location_name" class="text-xs font-semibold">Nama Lokasi <span class="text-red-500">*</span></Label>
+
+                        <Input
+                            id="location_name"
+                            v-model="form.location_name"
+                            placeholder="Contoh: Gudang IT Pusat"
+                            maxlength="100"
+                            class="text-sm"
+                            :disabled="form.processing"
+                        />
+
+                        <InputError :message="form.errors.location_name" />
+                    </div>
                 </div>
 
-                <!-- Nama Lokasi -->
-                <div class="space-y-2">
-                    <Label for="location_name">Nama Lokasi</Label>
+                <!-- Gedung, Lantai, Ruangan -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="space-y-1.5">
+                        <Label for="building" class="text-xs font-semibold">
+                            Gedung
+                            <span class="text-muted-foreground font-normal">(Opsional)</span>
+                        </Label>
 
-                    <Input
-                        id="location_name"
-                        v-model="form.location_name"
-                        placeholder="Contoh: Head Office"
-                        maxlength="100"
-                        :disabled="form.processing"
-                    />
+                        <Input
+                            id="building"
+                            v-model="form.building"
+                            placeholder="Contoh: Gedung A"
+                            maxlength="100"
+                            class="text-sm"
+                            :disabled="form.processing"
+                        />
 
-                    <InputError :message="form.errors.location_name" />
-                </div>
+                        <InputError :message="form.errors.building" />
+                    </div>
 
-                <!-- Gedung -->
-                <div class="space-y-2">
-                    <Label for="building">
-                        Gedung
-                        <span class="text-muted-foreground">(Opsional)</span>
-                    </Label>
-
-                    <Input
-                        id="building"
-                        v-model="form.building"
-                        placeholder="Contoh: Gedung A"
-                        maxlength="100"
-                        :disabled="form.processing"
-                    />
-
-                    <InputError :message="form.errors.building" />
-                </div>
-
-                <!-- Lantai dan Ruangan -->
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="space-y-2">
-                        <Label for="floor">
+                    <div class="space-y-1.5">
+                        <Label for="floor" class="text-xs font-semibold">
                             Lantai
-                            <span class="text-muted-foreground"
-                                >(Opsional)</span
-                            >
+                            <span class="text-muted-foreground font-normal">(Opsional)</span>
                         </Label>
 
                         <Input
@@ -209,18 +215,17 @@ const submit = () => {
                             v-model="form.floor"
                             placeholder="Contoh: Lantai 2"
                             maxlength="50"
+                            class="text-sm"
                             :disabled="form.processing"
                         />
 
                         <InputError :message="form.errors.floor" />
                     </div>
 
-                    <div class="space-y-2">
-                        <Label for="room">
+                    <div class="space-y-1.5">
+                        <Label for="room" class="text-xs font-semibold">
                             Ruangan
-                            <span class="text-muted-foreground"
-                                >(Opsional)</span
-                            >
+                            <span class="text-muted-foreground font-normal">(Opsional)</span>
                         </Label>
 
                         <Input
@@ -228,6 +233,7 @@ const submit = () => {
                             v-model="form.room"
                             placeholder="Contoh: Ruang IT"
                             maxlength="50"
+                            class="text-sm"
                             :disabled="form.processing"
                         />
 
@@ -236,17 +242,18 @@ const submit = () => {
                 </div>
 
                 <!-- Deskripsi -->
-                <div class="space-y-2">
-                    <Label for="description">
+                <div class="space-y-1.5">
+                    <Label for="loc_desc" class="text-xs font-semibold">
                         Deskripsi
-                        <span class="text-muted-foreground">(Opsional)</span>
+                        <span class="text-muted-foreground font-normal">(Opsional)</span>
                     </Label>
 
                     <Textarea
-                        id="description"
+                        id="loc_desc"
                         v-model="form.description"
-                        placeholder="Masukkan deskripsi lokasi..."
-                        rows="4"
+                        placeholder="Masukkan keterangan akses gedung atau instruksi lokasi..."
+                        rows="3"
+                        class="text-sm resize-none"
                         :disabled="form.processing"
                     />
 
@@ -254,7 +261,7 @@ const submit = () => {
                 </div>
 
                 <!-- Action -->
-                <div class="flex justify-end gap-2 border-t pt-5">
+                <div class="flex justify-end gap-2 border-t pt-4">
                     <Button
                         type="button"
                         variant="outline"

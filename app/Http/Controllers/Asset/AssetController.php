@@ -5,12 +5,18 @@ namespace App\Http\Controllers\Asset;
 use App\Enums\MessageType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Asset\AssetRequest;
+use App\Http\Resources\Asset\AssetAssignmentResource;
 use App\Http\Resources\Asset\AssetCategoryResource;
+use App\Http\Resources\Asset\AssetMaintenanceResource;
 use App\Http\Resources\Asset\AssetResource;
 use App\Http\Resources\Asset\LocationResource;
 use App\Models\Asset\Asset;
+use App\Models\Asset\AssetAssignment;
 use App\Models\Asset\AssetCategory;
+use App\Models\Asset\AssetMaintenanceLog;
 use App\Models\Asset\Location;
+use App\Models\Employee;
+use App\Models\Ticket\Ticket;
 use App\Services\Asset\AssetAttachmentService;
 use App\Supports\Pages\Asset\AssetPage;
 use Illuminate\Http\RedirectResponse;
@@ -23,33 +29,39 @@ class AssetController extends Controller
 {
     public function index(): Response
     {
+        $tab = request()->query('tab', 'asset');
+        $currentPage = (int) (request()->query('page', 1));
+        $currentLoad = (int) (request()->query('load', 10));
+        $currentField = request()->query('field', 'created_at');
+        $currentDirection = request()->query('direction', 'desc');
+        $currentSearch = request()->query('search');
 
+        // 1. Assets Query
         $assets = Asset::query()
             ->with([
                 'category:id,code,name',
                 'location:id,location_name',
             ])
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
-            ->paginate(request()->load ?? 10)
+            ->when($tab === 'asset' && $currentSearch, fn($q) => $q->filter(['search' => $currentSearch]))
+            ->when($tab === 'asset', fn($q) => $q->sorting(['field' => $currentField, 'direction' => $currentDirection]))
+            ->paginate($tab === 'asset' ? $currentLoad : 10, ['*'], 'page', $tab === 'asset' ? $currentPage : 1)
             ->withQueryString();
 
+        // 2. Categories Query (withCount assets)
         $categories = AssetCategory::query()
             ->withCount('assets')
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
-            ->paginate(request()->load ?? 10)
+            ->when($tab === 'category' && $currentSearch, fn($q) => $q->filter(['search' => $currentSearch]))
+            ->when($tab === 'category', fn($q) => $q->sorting(['field' => $currentField, 'direction' => $currentDirection]))
+            ->paginate($tab === 'category' ? $currentLoad : 10, ['*'], 'page', $tab === 'category' ? $currentPage : 1)
             ->withQueryString();
 
-
+        // 3. Locations Query (withCount assets)
         $locations = Location::query()
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
-            ->paginate(request()->load ?? 10)
+            ->withCount('assets')
+            ->when($tab === 'location' && $currentSearch, fn($q) => $q->filter(['search' => $currentSearch]))
+            ->when($tab === 'location', fn($q) => $q->sorting(['field' => $currentField, 'direction' => $currentDirection]))
+            ->paginate($tab === 'location' ? $currentLoad : 10, ['*'], 'page', $tab === 'location' ? $currentPage : 1)
             ->withQueryString();
-
-
-
 
         return inertia('Asset/Index', [
             'pageSettings' => fn() => AssetPage::index(),
@@ -75,32 +87,42 @@ class AssetController extends Controller
                     ],
                 ]),
 
-
-
             'state' => fn() => [
-                // Asset
-                'page' => request()->page ?? 1,
-                'search' => request()->search ?? '',
-                'load' => request()->load ?? 10,
-                'field' => request()->field ?? 'created_at',
-                'direction' => request()->direction ?? 'desc',
-
-                // Category
-                'category_page' => request()->category_page ?? 1,
-                'category_search' => request()->category_search ?? '',
-                'category_load' => request()->category_load ?? 10,
-                'category_field' => request()->category_field ?? 'created_at',
-                'category_direction' => request()->category_direction ?? 'desc',
-
-                // Location
-                'location_page' => request()->location_page ?? 1,
-                'location_search' => request()->location_search ?? '',
-                'location_load' => request()->location_load ?? 10,
-                'location_field' => request()->location_field ?? 'created_at',
-                'location_direction' => request()->location_direction ?? 'desc',
+                'tab' => $tab,
+                'page' => $currentPage,
+                'search' => $currentSearch ?? '',
+                'load' => $currentLoad,
+                'field' => $currentField,
+                'direction' => $currentDirection,
             ],
 
             'items' => fn() => AssetPage::breadcrumbs(),
+        ]);
+    }
+
+    public function show(string $id): Response
+    {
+        $asset = Asset::query()
+            ->with([
+                'category:id,code,name',
+                'location:id,location_name',
+                'currentAssignment.employee',
+                'assignments.employee',
+                'assignments.assignedBy',
+                'attachments.uploader',
+                'ticketAssets.ticket.creator',
+            ])
+            ->findOrFail($id);
+
+        $categories = AssetCategory::query()->select(['id', 'code', 'name'])->get();
+        $locations = Location::query()->select(['id', 'location_name'])->get();
+
+        return inertia('Asset/Detail', [
+            'pageSettings' => fn() => AssetPage::show($asset),
+            'items' => fn() => AssetPage::showBreadcrumbs(),
+            'asset' => fn() => new AssetResource($asset),
+            'categories' => fn() => AssetCategoryResource::collection($categories),
+            'locations' => fn() => LocationResource::collection($locations),
         ]);
     }
 

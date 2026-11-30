@@ -34,6 +34,7 @@ import {
     IconPencil,
     IconTrash,
     IconCategory,
+    IconBox,
 } from "@tabler/icons-vue";
 
 import { deleteAction } from "@/lib/utils";
@@ -75,6 +76,7 @@ const links = computed(() => {
 // ========================================
 
 const params = reactive({
+    tab: "category",
     page: props.state.page ?? 1,
     search: props.state.search ?? "",
     load: props.state.load ?? 10,
@@ -91,8 +93,9 @@ const onSortTable = (field) => {
     }
 
     params.page = 1;
+    params.tab = "category";
 
-    router.get(route("asset-categories.index"), params, {
+    router.get(route("assets.index"), params, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -110,44 +113,44 @@ const openEditCategory = (category) => {
 </script>
 
 <template>
-    <!-- Filter -->
+    <!-- Filter Bar -->
     <div class="px-4">
         <Filter
             v-model:params="params"
             :state="state"
-            route-name="asset-categories.index"
+            route-name="assets.index"
             :only="['categories', 'state']"
         />
 
         <ShowFilter :params="params" />
     </div>
 
-    <!-- Content -->
+    <!-- Content Table -->
     <CardContent class="p-0 [&_td]:whitespace-nowrap [&_td]:px-6 [&_th]:px-6">
         <!-- Empty State -->
         <EmptyState
             v-if="categories.length === 0"
             :icon="IconCategory"
             title="Belum Ada Kategori Aset"
-            subtitle="Belum ada kategori aset IT yang tercatat dalam sistem."
+            subtitle="Belum ada kategori aset IT yang terdaftar dalam sistem."
         />
 
         <!-- Category Table -->
         <div v-else class="w-full overflow-x-auto">
             <Table class="w-full">
-                <TableHeader>
-                    <TableRow>
-                        <TableHead class="w-12">#</TableHead>
+                <TableHeader class="bg-muted/30">
+                    <TableRow class="hover:bg-transparent">
+                        <TableHead class="w-12 font-bold text-foreground">#</TableHead>
 
                         <!-- Kode Kategori -->
                         <TableHead>
                             <Button
                                 variant="ghost"
-                                class="inline-flex group"
+                                class="inline-flex group px-0 font-bold hover:bg-transparent text-foreground"
                                 @click="onSortTable('code')"
                             >
                                 Kode Kategori
-                                <IconArrowsDownUp class="ml-2 size-4" />
+                                <IconArrowsDownUp class="ml-2 size-3.5 text-muted-foreground group-hover:text-foreground" />
                             </Button>
                         </TableHead>
 
@@ -155,19 +158,26 @@ const openEditCategory = (category) => {
                         <TableHead>
                             <Button
                                 variant="ghost"
-                                class="inline-flex group"
+                                class="inline-flex group px-0 font-bold hover:bg-transparent text-foreground"
                                 @click="onSortTable('name')"
                             >
                                 Nama Kategori
-                                <IconArrowsDownUp class="ml-2 size-4" />
+                                <IconArrowsDownUp class="ml-2 size-3.5 text-muted-foreground group-hover:text-foreground" />
                             </Button>
                         </TableHead>
 
-                        <TableHead>Deskripsi</TableHead>
+                        <!-- Deskripsi -->
+                        <TableHead class="font-bold text-foreground">Deskripsi</TableHead>
 
-                        <TableHead class="text-center"> Jumlah Aset </TableHead>
+                        <!-- Jumlah Aset -->
+                        <TableHead class="text-center font-bold text-foreground">
+                            Jumlah Unit Aset
+                        </TableHead>
 
-                        <TableHead class="text-center"> Aksi </TableHead>
+                        <!-- Aksi -->
+                        <TableHead class="text-center font-bold text-foreground">
+                            Aksi
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
 
@@ -175,9 +185,10 @@ const openEditCategory = (category) => {
                     <TableRow
                         v-for="(category, index) in categories"
                         :key="category.id"
+                        class="hover:bg-muted/40 transition-colors"
                     >
                         <!-- Nomor -->
-                        <TableCell>
+                        <TableCell class="text-xs font-medium text-muted-foreground">
                             {{
                                 index +
                                 1 +
@@ -187,9 +198,9 @@ const openEditCategory = (category) => {
                         </TableCell>
 
                         <!-- Kode Kategori -->
-                        <TableCell class="font-medium">
+                        <TableCell>
                             <span
-                                class="inline-flex rounded-md bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-600 dark:text-cyan-400"
+                                class="inline-flex items-center rounded-md bg-cyan-500/10 px-2.5 py-1 text-xs font-mono font-semibold text-cyan-600 dark:text-cyan-400 border border-cyan-500/20"
                             >
                                 {{ category.code }}
                             </span>
@@ -197,16 +208,21 @@ const openEditCategory = (category) => {
 
                         <!-- Nama Kategori -->
                         <TableCell>
-                            <span class="font-medium">
-                                {{ category.name }}
-                            </span>
+                            <div class="flex items-center gap-2.5">
+                                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+                                    <IconCategory class="size-4" />
+                                </div>
+                                <span class="font-semibold text-sm text-foreground">
+                                    {{ category.name }}
+                                </span>
+                            </div>
                         </TableCell>
 
                         <!-- Deskripsi -->
                         <TableCell>
-                            <div class="max-w-72 whitespace-normal">
-                                <span class="text-sm text-muted-foreground">
-                                    {{ category.description || "-" }}
+                            <div class="max-w-md whitespace-normal">
+                                <span class="text-xs text-muted-foreground line-clamp-2">
+                                    {{ category.description || "Tidak ada deskripsi tambahan." }}
                                 </span>
                             </div>
                         </TableCell>
@@ -214,9 +230,10 @@ const openEditCategory = (category) => {
                         <!-- Jumlah Aset -->
                         <TableCell class="text-center">
                             <span
-                                class="inline-flex min-w-10 items-center justify-center rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-600 dark:text-cyan-400"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                             >
-                                {{ category.assets_count ?? 0 }}
+                                <IconBox class="size-3.5 text-cyan-600 dark:text-cyan-400" />
+                                {{ category.assets_count ?? 0 }} Unit
                             </span>
                         </TableCell>
 
@@ -229,26 +246,24 @@ const openEditCategory = (category) => {
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            class="size-9 rounded-lg"
+                                            class="size-8 rounded-lg hover:bg-muted"
                                             title="Menu aksi"
                                         >
-                                            <IconDotsVertical class="size-5" />
+                                            <IconDotsVertical class="size-4" />
                                         </Button>
                                     </DropdownMenuTrigger>
 
                                     <DropdownMenuContent
                                         align="end"
-                                        class="w-40"
+                                        class="w-44 border border-slate-200 dark:border-slate-800 shadow-md"
                                     >
                                         <!-- Edit -->
                                         <DropdownMenuItem
                                             @select="openEditCategory(category)"
-                                            class="cursor-pointer"
+                                            class="cursor-pointer font-medium"
                                         >
-                                            <IconPencil
-                                                class="mr-2 size-4 text-blue-500"
-                                            />
-                                            Edit
+                                            <IconPencil class="mr-2 size-4 text-cyan-600" />
+                                            Edit Kategori
                                         </DropdownMenuItem>
 
                                         <DropdownMenuSeparator />
@@ -267,12 +282,10 @@ const openEditCategory = (category) => {
                                         >
                                             <button
                                                 type="button"
-                                                class="flex w-full items-center rounded-sm px-2 py-1.5 text-sm text-red-500 outline-none transition hover:bg-red-500/10"
+                                                class="flex w-full items-center rounded-sm px-2 py-1.5 text-sm font-medium text-red-600 outline-none transition hover:bg-red-500/10"
                                             >
-                                                <IconTrash
-                                                    class="mr-2 size-4"
-                                                />
-                                                Hapus
+                                                <IconTrash class="mr-2 size-4" />
+                                                Hapus Kategori
                                             </button>
                                         </AlertAction>
                                     </DropdownMenuContent>
@@ -288,9 +301,9 @@ const openEditCategory = (category) => {
     <!-- Pagination -->
     <CardFooter
         v-if="categories.length > 0 && meta.has_pages"
-        class="flex w-full flex-col items-center justify-between gap-y-2 border-t py-3 lg:flex-row"
+        class="flex w-full flex-col items-center justify-between gap-y-2 border-t py-3 lg:flex-row px-6"
     >
-        <p class="text-sm text-muted-foreground">
+        <p class="text-xs text-muted-foreground">
             Menampilkan
             <span class="font-medium text-cyan-600">
                 {{ meta.from ?? 0 }}
@@ -300,7 +313,7 @@ const openEditCategory = (category) => {
                 {{ meta.to ?? 0 }}
             </span>
             dari
-            <span class="font-medium">
+            <span class="font-medium text-foreground">
                 {{ meta.total ?? 0 }}
             </span>
             kategori
