@@ -87,6 +87,14 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    userAssets: {
+        type: Array,
+        default: () => [],
+    },
+    companyAssets: {
+        type: Array,
+        default: () => [],
+    },
 
     pageSettings: {
         type: Object,
@@ -659,12 +667,14 @@ const getPercentage = (value) => {
             </CardFooter>
         </Card>
 
-        <!-- Category Modal -->
+        <!-- Create / Edit Ticket Modal -->
         <CreateModalTicket
             v-model:open="openModal"
             :mode="modalMode"
             :ticket="selectedTicket"
             :categories="props.categories"
+            :user-assets="props.userAssets"
+            :company-assets="props.companyAssets"
         />
     </div>
 </template>

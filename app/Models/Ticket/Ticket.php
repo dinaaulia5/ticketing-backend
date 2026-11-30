@@ -131,4 +131,33 @@ class Ticket extends Model
     {
         return $this->hasOne(ServiceRequest::class);
     }
+
+    // SLA Tracking
+    public function slaTracking(): HasOne
+    {
+        return $this->hasOne(TicketSlaTracking::class, 'ticket_id');
+    }
+
+    // Relasi pivot Aset Tiket
+    public function ticketAssets(): HasMany
+    {
+        return $this->hasMany(TicketAsset::class, 'ticket_id');
+    }
+
+    // Aset yang terhubung dengan tiket
+    public function assets()
+    {
+        return $this->belongsToMany(
+            \App\Models\Asset\Asset::class,
+            'ticket_assets',
+            'ticket_id',
+            'asset_id'
+        )->withPivot('relation_type', 'notes')->withTimestamps();
+    }
+
+    // Pengajuan Pengadaan / Procurement Request yang terhubung dengan tiket
+    public function procurementRequests(): HasMany
+    {
+        return $this->hasMany(\App\Models\Procurement\ProcurementRequest::class, 'ticket_id');
+    }
 }

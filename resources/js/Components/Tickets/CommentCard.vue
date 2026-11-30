@@ -101,17 +101,19 @@ const submit = () => {
 </script>
 
 <template>
-    <Card class="rounded-xl shadow-none">
+    <Card class="rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden bg-white dark:bg-slate-900">
         <!-- Header -->
-        <CardHeader class="pb-3">
-            <CardTitle class="flex items-center gap-3 text-base font-bold">
-                <IconMessage class="size-5 text-cyan-500" />
-                Komentar ({{ commentCount }})
+        <CardHeader class="px-6 py-4.5 border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-850/50">
+            <CardTitle class="flex items-center gap-2.5 text-base font-bold text-slate-900 dark:text-slate-50">
+                <div class="p-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 border border-cyan-100 dark:border-cyan-900/50">
+                    <IconMessage class="h-4.5 w-4.5" />
+                </div>
+                <span>Diskusi & Komentar ({{ commentCount }})</span>
             </CardTitle>
         </CardHeader>
 
-        <CardContent>
-            <div class="space-y-4 border-t pt-3">
+        <CardContent class="p-6">
+            <div class="space-y-5">
                 <!-- Comment List -->
                 <div v-if="comments.length" class="space-y-4">
                     <div

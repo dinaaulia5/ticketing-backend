@@ -15,6 +15,8 @@ class TicketRequest extends FormRequest
     public function rules(): array
     {
         $categoryId = $this->input('category_id');
+        $isIncident = $this->input('ticket_type') === 'incident';
+        $isServiceRequest = $this->input('ticket_type') === 'service_request';
 
         return [
             'ticket_type' => [
@@ -45,7 +47,8 @@ class TicketRequest extends FormRequest
             ],
 
             'description' => [
-                'required',
+                Rule::requiredIf($isIncident),
+                'nullable',
                 'string',
             ],
 
@@ -61,6 +64,51 @@ class TicketRequest extends FormRequest
                 Rule::in(['low', 'medium', 'high']),
             ],
 
+            // Asset Linking (Incident / Request)
+            'asset_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('assets', 'id')->whereNull('deleted_at'),
+            ],
+
+            'asset_notes' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            // Service Request Specific Fields
+            'request_type' => [
+                Rule::requiredIf($isServiceRequest),
+                'nullable',
+                'string',
+                Rule::in(['hardware', 'software', 'access', 'account', 'other']),
+            ],
+
+            'item_name' => [
+                Rule::requiredIf($isServiceRequest),
+                'nullable',
+                'string',
+                'max:150',
+            ],
+
+            'quantity' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:1000',
+            ],
+
+            'needed_at' => [
+                'nullable',
+                'date',
+            ],
+
+            'justification' => [
+                Rule::requiredIf($isServiceRequest),
+                'nullable',
+                'string',
+            ],
 
             'attachments' => [
                 'nullable',
@@ -73,10 +121,8 @@ class TicketRequest extends FormRequest
                 'mimes:jpg,jpeg,png,pdf,doc,docx',
                 'max:5120',
             ],
-
         ];
     }
-
 
     public function withValidator($validator): void
     {
@@ -95,14 +141,13 @@ class TicketRequest extends FormRequest
         });
     }
 
-
     public function messages(): array
     {
         return [
             'ticket_type.required' => 'Jenis tiket wajib dipilih.',
             'ticket_type.in' => 'Jenis tiket tidak valid.',
 
-            'category_id.required' => 'Kategori wajib dipilih.',
+            'category_id.required' => 'Kategori layanan wajib dipilih.',
             'category_id.exists' => 'Kategori tidak ditemukan atau tidak aktif.',
 
             'subsystem_id.exists' => 'Subsystem tidak sesuai dengan kategori yang dipilih.',
@@ -110,7 +155,22 @@ class TicketRequest extends FormRequest
             'title.required' => 'Judul tiket wajib diisi.',
             'title.max' => 'Judul tiket maksimal 150 karakter.',
 
-            'description.required' => 'Deskripsi tiket wajib diisi.',
+            'description.required' => 'Deskripsi kendala wajib diisi untuk tiket incident.',
+
+            'request_type.required' => 'Jenis permohonan layanan wajib dipilih.',
+            'request_type.in' => 'Jenis permohonan layanan tidak valid.',
+
+            'item_name.required' => 'Nama barang atau layanan yang diminta wajib diisi.',
+            'item_name.max' => 'Nama barang/layanan maksimal 150 karakter.',
+
+            'quantity.integer' => 'Jumlah harus berupa angka.',
+            'quantity.min' => 'Jumlah minimal 1 unit.',
+
+            'needed_at.date' => 'Format tanggal dibutuhkan tidak valid.',
+
+            'justification.required' => 'Alasan / justifikasi kebutuhan wajib diisi.',
+
+            'asset_id.exists' => 'Aset yang dipilih tidak valid atau tidak terdaftar.',
 
             'impact.in' => 'Nilai impact tidak valid.',
             'urgency.in' => 'Nilai urgency tidak valid.',
