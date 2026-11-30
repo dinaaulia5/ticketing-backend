@@ -5,13 +5,19 @@ use App\Http\Controllers\Asset\AssetAssignmentController;
 use App\Http\Controllers\Asset\AssetAttachmentController;
 use App\Http\Controllers\Asset\AssetCategoryController;
 use App\Http\Controllers\Asset\AssetController;
+use App\Http\Controllers\Asset\AssetMaintenanceController;
+use App\Http\Controllers\Procurement\ProcurementRequestController;
+use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Asset\LocationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Master\CategoryController;
 use App\Http\Controllers\Master\SubsystemController;
 use App\Http\Controllers\RolePermissionController;
+use App\Http\Controllers\Ticket\SlaPolicyController;
 use App\Http\Controllers\Ticket\TicketCommentController;
 use App\Http\Controllers\Ticket\TicketController;
+use App\Http\Controllers\User\EmployeeController;
+use App\Http\Controllers\User\PermissionController;
 use App\Http\Controllers\User\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +47,11 @@ Route::middleware(['auth'])->group(function () {
     */
 
     Route::get(
+        '/',
+        [DashboardController::class, 'index']
+    );
+
+    Route::get(
         'dashboard',
         [DashboardController::class, 'index']
     )->name('dashboard');
@@ -55,7 +66,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('users', UserController::class)
         ->names('users');
 
-    Route::resource('employees', UserController::class)
+    Route::resource('employees', EmployeeController::class)
         ->names('employees');
 
 
@@ -68,7 +79,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('roles', RoleController::class)
         ->names('roles');
 
-    Route::resource('permissions', UserController::class)
+    Route::resource('permissions', PermissionController::class)
         ->names('permissions');
 
 
@@ -103,7 +114,18 @@ Route::middleware(['auth'])->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::resource('tickets', TicketController::class)->names('tickets');
+    Route::patch('tickets/{ticket}/status', [TicketController::class, 'updateStatus'])->name('tickets.status.update');
+    Route::post('tickets/{ticket}/assign', [TicketController::class, 'assignTechnician'])->name('tickets.assign');
     Route::post('tickets/{ticket}/comments', [TicketCommentController::class, 'store'])->name('tickets.comments.store');
+
+    /*
+    |--------------------------------------------------------------------------
+    | SLA Policy Management 
+    |--------------------------------------------------------------------------
+    */
+    Route::get('sla-policies', [SlaPolicyController::class, 'index'])->name('sla-policies.index');
+    Route::put('sla-policies/{sla_policy}', [SlaPolicyController::class, 'update'])->name('sla-policies.update');
+    Route::patch('sla-policies/{sla_policy}/toggle', [SlaPolicyController::class, 'toggle'])->name('sla-policies.toggle');
 
     /*
     |--------------------------------------------------------------------------
@@ -113,7 +135,20 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('assets', AssetController::class)->names('assets');
     Route::resource('asset-categories', AssetCategoryController::class)->names('asset-categories');
     Route::resource('asset-attachments', AssetAttachmentController::class)->names('asset-attachments');
-    Route::resource('asset-assignments', AssetAssignmentController::class)
-        ->names('asset-assignments');
+    Route::resource('asset-assignments', AssetAssignmentController::class)->names('asset-assignments');
+    Route::patch('asset-assignments/{asset_assignment}/return', [AssetAssignmentController::class, 'returnAsset'])->name('asset-assignments.return');
+    Route::resource('asset-maintenances', AssetMaintenanceController::class)->names('asset-maintenances');
+    Route::patch('asset-maintenances/{asset_maintenance}/complete', [AssetMaintenanceController::class, 'complete'])->name('asset-maintenances.complete');
+    Route::resource('procurement-requests', ProcurementRequestController::class)->names('procurement-requests');
+    Route::post('procurement-requests/{procurement_request}/approve', [ProcurementRequestController::class, 'approve'])->name('procurement-requests.approve');
     Route::resource('locations', LocationController::class)->names('locations');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Laporan & Rekapitulasi (Reports & Analytics)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    Route::get('reports/print', [ReportController::class, 'print'])->name('reports.print');
 });
