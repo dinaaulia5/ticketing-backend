@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import axios from "axios";
+import { toast } from "vue-sonner";
 
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
@@ -24,6 +25,14 @@ import {
     IconChevronRight,
     IconCheck,
     IconDeviceFloppy,
+    IconTicket,
+    IconDeviceDesktop,
+    IconTool,
+    IconTruck,
+    IconBriefcase,
+    IconKey,
+    IconFileSpreadsheet,
+    IconMapPin,
 } from "@tabler/icons-vue";
 
 const props = defineProps({
@@ -125,12 +134,17 @@ const filteredPermissionModules = computed(() => {
 
 const moduleLabel = (module) => {
     const labels = {
-        training: "Training",
-        "training-type": "Training Type",
-        "training-category": "Training Category",
-        users: "User Management",
-        user: "User Management",
-        reports: "Reports",
+        tickets: "Tiket Helpdesk",
+        assets: "Inventaris Aset IT",
+        maintenances: "Pemeliharaan & Servis",
+        procurements: "Pengadaan Perangkat",
+        employees: "Data Pegawai",
+        users: "Manajemen Pengguna",
+        roles: "Peran Jabatan (Roles)",
+        permissions: "Izin Akses (Permissions)",
+        reports: "Laporan & Rekapitulasi",
+        categories: "Kategori Layanan",
+        locations: "Lokasi Aset",
     };
 
     return (
@@ -163,12 +177,17 @@ const actionLabel = (action) => {
 
 const moduleIcon = (module) => {
     const icons = {
-        training: IconBook,
-        "training-type": IconBook,
-        "training-category": IconCategory,
+        tickets: IconTicket,
+        assets: IconDeviceDesktop,
+        maintenances: IconTool,
+        procurements: IconTruck,
+        employees: IconBriefcase,
         users: IconUsers,
-        user: IconUsers,
-        reports: IconFileAnalytics,
+        roles: IconShield,
+        permissions: IconKey,
+        reports: IconFileSpreadsheet,
+        categories: IconCategory,
+        locations: IconMapPin,
     };
 
     return icons[module] ?? IconShield;
@@ -317,13 +336,15 @@ const savePermissions = async () => {
     saving.value = true;
 
     try {
-        await axios.put(route("roles.permissions.update", selectedRole.value), {
+        const response = await axios.put(route("roles.permissions.update", selectedRole.value), {
             permissions: rolePermissions.value,
         });
 
+        toast.success(response.data?.message ?? "Hak akses role berhasil diperbarui.");
         await getRolePermissions(selectedRole.value);
     } catch (error) {
         console.error("Gagal menyimpan hak akses:", error);
+        toast.error("Gagal menyimpan perubahan hak akses.");
     } finally {
         saving.value = false;
     }
@@ -384,7 +405,7 @@ const savePermissions = async () => {
                         class="mb-1 w-full rounded-md border border-transparent p-3 text-left transition hover:bg-muted"
                         :class="
                             selectedRole === role.id
-                                ? 'border-primary bg-primary/5'
+                                ? 'border-cyan-500 bg-cyan-50/80 font-semibold text-cyan-900 dark:border-cyan-600 dark:bg-cyan-950/40 dark:text-cyan-200'
                                 : ''
                         "
                         @click="selectedRole = role.id"
@@ -683,7 +704,7 @@ const savePermissions = async () => {
                             permission dipilih
                         </p>
 
-                        <Button :disabled="saving" @click="savePermissions">
+                        <Button variant="cyan" :disabled="saving" @click="savePermissions">
                             <IconDeviceFloppy class="mr-2 size-4" />
 
                             {{ saving ? "Menyimpan..." : "Simpan Perubahan" }}

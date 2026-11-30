@@ -1,7 +1,6 @@
 <script setup>
 import { reactive, ref, computed } from "vue";
-import { Link, router } from "@inertiajs/vue3";
-
+import { Head, router } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import Banner from "@/Components/Banner.vue";
 import BreadcrumbHeader from "@/Components/BreadcrumbHeader.vue";
@@ -9,14 +8,17 @@ import HeaderTitle from "@/Components/HeaderTitle.vue";
 import Filter from "@/Components/Datatable/Filter.vue";
 import ShowFilter from "@/Components/Datatable/ShowFilter.vue";
 import AlertAction from "@/Components/AlertAction.vue";
-
+import EmptyState from "@/Components/EmptyState.vue";
+import PaginationTable from "@/Components/Datatable/PaginationTable.vue";
 import { Button } from "@/Components/ui/button";
+import { Badge } from "@/Components/ui/badge";
+
 import {
     Card,
     CardContent,
-    CardFooter,
     CardHeader,
 } from "@/Components/ui/card";
+
 import {
     Table,
     TableBody,
@@ -29,225 +31,250 @@ import {
 import {
     IconArrowsDownUp,
     IconPencil,
-    IconPlane,
     IconPlus,
     IconTrash,
+    IconBriefcase,
 } from "@tabler/icons-vue";
-import EmptyState from "@/Components/EmptyState.vue";
-import { Tab } from "@headlessui/vue";
 
-import { deleteAction } from "@/lib/utils";
-import PaginationTable from "@/Components/Datatable/PaginationTable.vue";
+import { deleteAction, formatDateIndo } from "@/lib/utils";
+import CreateModalEmployee from "./Create.vue";
 
 defineOptions({
     layout: AppLayout,
 });
 
 const props = defineProps({
-    trainings: Object,
-    pageSettings: Object,
-    items: Array,
-    state: Object,
+    employees: {
+        type: Object,
+        default: () => ({
+            data: [],
+            meta: {},
+            links: [],
+        }),
+    },
+    pageSettings: {
+        type: Object,
+        required: true,
+    },
+    items: {
+        type: Array,
+        default: () => [],
+    },
+    state: {
+        type: Object,
+        default: () => ({}),
+    },
 });
 
-const trainings = computed(() => props.trainings.data);
-const meta = computed(() => props.trainings.meta);
-const links = computed(() => props.trainings.links);
+const employees = computed(() => props.employees?.data ?? []);
+const meta = computed(() => props.employees?.meta ?? {});
+const links = computed(() => props.employees?.links ?? []);
 
 const params = reactive({
-    ...props.state,
+    page: props.state.page ?? 1,
+    search: props.state.search ?? "",
+    load: props.state.load ?? 10,
+    field: props.state.field ?? "created_at",
+    direction: props.state.direction ?? "desc",
 });
 
 const onSortTable = (field) => {
-    params.field = field;
-    params.direction = params.direction === "asc" ? "desc" : "asc";
+    if (params.field === field) {
+        params.direction = params.direction === "asc" ? "desc" : "asc";
+    } else {
+        params.field = field;
+        params.direction = "asc";
+    }
 
-    router.get(route("trainings.index"), params, {
+    router.get(route("employees.index"), params, {
         preserveState: true,
         preserveScroll: true,
-        only: ["trainings"],
+        only: ["employees"],
     });
 };
 
 const openModal = ref(false);
 const modalMode = ref("create");
-const selectedCategory = ref(null);
+const selectedEmployee = ref(null);
 
 const openCreateModal = () => {
     modalMode.value = "create";
-    selectedCategory.value = null;
+    selectedEmployee.value = null;
     openModal.value = true;
 };
 
-const openEditModal = () => {
+const openEditModal = (emp) => {
     modalMode.value = "edit";
-    selectedCategory.value = trainings;
+    selectedEmployee.value = emp;
     openModal.value = true;
+};
+
+const handleDelete = (id) => {
+    deleteAction(route("employees.destroy", id), "Karyawan");
+};
+
+const getStatusBadge = (status) => {
+    switch (status) {
+        case "active":
+            return { label: "Aktif", class: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-0" };
+        case "suspend":
+            return { label: "Suspend", class: "bg-rose-100 text-rose-700 hover:bg-rose-100 border-0" };
+        default:
+            return { label: "Nonaktif", class: "bg-slate-100 text-slate-700 hover:bg-slate-100 border-0" };
+    }
 };
 </script>
 
 <template>
-    <div class="flex flex-col w-full gap-y-6 pb-32">
-        <Head title="Kategori Pelatihan" />
-        <!-- breadcrumb -->
+    <div class="flex flex-col w-full gap-y-6 pb-20">
+        <Head title="Master Karyawan - Sistem Helpdesk" />
+
+        <!-- Breadcrumb -->
         <BreadcrumbHeader :items="items" />
 
-        <!-- banner -->
+        <!-- Banner -->
         <Banner
-            :title="pageSettings.banner.title"
-            :sub-title="pageSettings.banner.subtitle"
+            :title="pageSettings.banner?.title ?? pageSettings.title"
+            :sub-title="pageSettings.banner?.subtitle ?? pageSettings.subtitle"
         />
 
-        <!-- Table -->
-        <Card>
-            <!-- header -->
+        <!-- Table Card -->
+        <Card class="rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-border dark:bg-card">
             <CardHeader class="p-0">
                 <div
-                    class="flex flex-col items-start justify-between p-4 gap-y-4 lg:flex-row lg:items-center"
+                    class="flex flex-col items-start justify-between p-5 gap-y-4 lg:flex-row lg:items-center border-b border-slate-100 dark:border-border"
                 >
                     <HeaderTitle
                         :title="pageSettings.title"
                         :sub-title="pageSettings.subtitle"
-                        :icon="IconPlane"
+                        :icon="IconBriefcase"
                     />
 
-                    <Button variant="red" size="xl" as-child>
-                        <Link :href="route('trainings.create')">
-                            <IconPlus class="size-4" />
-                            Tambah Pelatihan
-                        </Link>
+                    <Button
+                        variant="cyan"
+                        size="xl"
+                        @click="openCreateModal"
+                    >
+                        <IconPlus class="size-4 mr-1.5" />
+                        Tambah Karyawan
                     </Button>
                 </div>
 
-                <Filter v-model:params="params" :state="state" />
-                <ShowFilter :params="params" />
+                <div class="p-5 pb-3">
+                    <Filter v-model:params="params" :state="state" route-name="employees.index" />
+                    <ShowFilter :params="params" route-name="employees.index" />
+                </div>
             </CardHeader>
 
-            <CardContent
-                class="p-0 [&_td]:whitespace-nowrap [&_td]:px-6 [&_th]:px-6"
-            >
+            <CardContent class="p-0">
                 <EmptyState
-                    v-if="trainings.length === 0"
-                    :icon="IconPlane"
-                    title="Tidak ada Pelatihan"
-                    subtitle="Mulailah dengan menambahkan data Pelatihan"
+                    v-if="employees.length === 0"
+                    :icon="IconBriefcase"
+                    title="Tidak ada Data Karyawan"
+                    subtitle="Belum ada data karyawan yang terdaftar atau sesuai filter pencarian."
                 />
 
-                <!-- table Pelatihan -->
-                <Table v-else class="w-full">
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>#</TableHead>
-
-                            <TableHead>
-                                <Button
-                                    variant="ghost"
-                                    class="inline-flex group"
-                                    @click="onSortTable('code')"
-                                >
-                                    Kode
-                                    <IconArrowsDownUp class="ml-2 size-4" />
-                                </Button>
-                            </TableHead>
-
-                            <TableHead>
-                                <Button
-                                    variant="ghost"
-                                    class="inline-flex group"
-                                    @click="onSortTable('name')"
-                                >
-                                    Nama Kategori
-                                    <IconArrowsDownUp class="ml-2 size-4" />
-                                </Button>
-                            </TableHead>
-                            <TableHead>Deskripsi</TableHead>
-                            <TableHead>Dibuat</TableHead>
-                            <TableHead>Aksi</TableHead>
-                        </TableRow>
-                    </TableHeader>
-
-                    <TableBody>
-                        <TableRow
-                            v-for="(training, index) in trainings"
-                            :key="training.id"
-                        >
-                            <TableCell>
-                                {{
-                                    index +
-                                    1 +
-                                    (meta.current_page - 1) * meta.per_page
-                                }}
-                            </TableCell>
-
-                            <TableCell class="font-medium">
-                                {{ training.code }}
-                            </TableCell>
-
-                            <TableCell>
-                                {{ training.name }}
-                            </TableCell>
-
-                            <TableCell>
-                                {{ training.description }}
-                            </TableCell>
-
-                            <TableCell>
-                                {{ training.created_at }}
-                            </TableCell>
-
-                            <TableCell>
-                                <div class="flex items-center gap-x-1">
-                                    <Button variant="blue" size="sm">
-                                        <IconPencil class="size-4" />
-                                    </Button>
-
-                                    <AlertAction
-                                        :action="
-                                            () =>
-                                                deleteAction(
-                                                    route(
-                                                        'trainings.destroy',
-                                                        training.id,
-                                                    ),
-                                                )
-                                        "
+                <div v-else class="overflow-x-auto">
+                    <Table class="w-full">
+                        <TableHeader>
+                            <TableRow class="border-b border-slate-100 text-xs text-muted-foreground dark:border-border">
+                                <TableHead class="w-12 pl-6">#</TableHead>
+                                <TableHead class="cursor-pointer" @click="onSortTable('name')">
+                                    <div class="flex items-center gap-1.5">
+                                        <span>Nama Karyawan</span>
+                                        <IconArrowsDownUp class="size-3.5 text-muted-foreground" />
+                                    </div>
+                                </TableHead>
+                                <TableHead class="cursor-pointer" @click="onSortTable('nup')">
+                                    <div class="flex items-center gap-1.5">
+                                        <span>NUP</span>
+                                        <IconArrowsDownUp class="size-3.5 text-muted-foreground" />
+                                    </div>
+                                </TableHead>
+                                <TableHead>Divisi & Jabatan</TableHead>
+                                <TableHead>Departemen</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Akun Terhubung</TableHead>
+                                <TableHead class="text-center pr-6">Aksi</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow
+                                v-for="(emp, index) in employees"
+                                :key="emp.id"
+                                class="border-b border-slate-50 text-xs transition-colors hover:bg-slate-50/70 dark:border-border dark:hover:bg-muted/40"
+                            >
+                                <TableCell class="py-3 pl-6 font-medium text-slate-500">
+                                    {{ (meta.from ?? 1) + index }}
+                                </TableCell>
+                                <TableCell class="py-3 font-semibold text-slate-800 dark:text-foreground">
+                                    {{ emp.name }}
+                                </TableCell>
+                                <TableCell class="py-3 text-slate-600 dark:text-muted-foreground font-mono">
+                                    {{ emp.nup }}
+                                </TableCell>
+                                <TableCell class="py-3">
+                                    <div class="flex flex-col">
+                                        <span class="font-medium text-slate-800 dark:text-foreground">{{ emp.position }}</span>
+                                        <span class="text-[11px] text-muted-foreground">{{ emp.division }}</span>
+                                    </div>
+                                </TableCell>
+                                <TableCell class="py-3">
+                                    <Badge class="bg-slate-100 text-slate-700 hover:bg-slate-100 border-0 text-[11px]">
+                                        {{ emp.departement_code }}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell class="py-3">
+                                    <Badge :class="getStatusBadge(emp.employee_status).class">
+                                        {{ getStatusBadge(emp.employee_status).label }}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell class="py-3">
+                                    <Badge
+                                        :class="emp.has_account ? 'bg-cyan-100 text-cyan-800 hover:bg-cyan-100 border-0' : 'bg-slate-100 text-slate-600 hover:bg-slate-100 border-0'"
+                                        class="text-[10px]"
                                     >
-                                        <Button variant="red" size="sm">
+                                        {{ emp.has_account ? 'Sudah Ada Akun' : 'Belum Ada Akun' }}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell class="py-3 pr-6 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8 text-slate-600 hover:text-cyan-600 dark:text-muted-foreground"
+                                            @click="openEditModal(emp)"
+                                            title="Edit Karyawan"
+                                        >
+                                            <IconPencil class="size-4" />
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8 text-slate-600 hover:text-rose-600 dark:text-muted-foreground"
+                                            @click="handleDelete(emp.id)"
+                                            title="Hapus Karyawan"
+                                        >
                                             <IconTrash class="size-4" />
                                         </Button>
-                                    </AlertAction>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </CardContent>
-
-            <CardFooter
-                class="flex flex-col items-center justify-between w-full py-3 border-t gap-y-2 lg:flex-row"
-            >
-                <p class="text-sm text-muted-foreground">
-                    Menampilkan
-                    <span class="font-medium text-cyan-600">
-                        {{ meta.from ?? 0 }}
-                    </span>
-                    dari {{ meta.total }} Pelatihan
-                </p>
-
-                <div class="overflow-x-auto">
-                    <PaginationTable
-                        v-if="meta.has_pages"
-                        :meta="meta"
-                        :links="links"
-                    />
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
                 </div>
-            </CardFooter>
+
+                <div class="p-4 border-t border-slate-100 dark:border-border">
+                    <PaginationTable :meta="meta" :links="links" />
+                </div>
+            </CardContent>
         </Card>
 
-        <Create
+        <!-- Create & Edit Modal -->
+        <CreateModalEmployee
             v-model:open="openModal"
             :mode="modalMode"
-            :training="selectedCategory"
+            :employee="selectedEmployee"
         />
     </div>
 </template>

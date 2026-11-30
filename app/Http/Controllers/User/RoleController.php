@@ -9,6 +9,7 @@ use App\Http\Resources\User\PermissionResource;
 use App\Http\Resources\User\RoleResource;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\User;
 use App\Supports\Pages\User\RolePage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,8 +47,20 @@ class RoleController extends Controller
             ->paginate(request()->load ?? 10)
             ->withQueryString();
 
+        $totalRoles = Role::count();
+        $activeRoles = Role::where('is_active', true)->count();
+        $totalPermissions = Permission::count();
+        $assignedUsersCount = User::has('roles')->count();
+
         return inertia('User/Role/Index', [
             'pageSettings' => fn() => RolePage::index(),
+
+            'statistics' => fn() => [
+                'total_roles' => $totalRoles,
+                'active_roles' => $activeRoles,
+                'total_permissions' => $totalPermissions,
+                'assigned_users' => $assignedUsersCount,
+            ],
 
             'roles' => fn() => RoleResource::collection($roles)->additional([
                 'meta' => [

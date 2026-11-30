@@ -6,10 +6,8 @@ import Filter from "@/Components/Datatable/Filter.vue";
 import ShowFilter from "@/Components/Datatable/ShowFilter.vue";
 import EmptyState from "@/Components/EmptyState.vue";
 import PaginationTable from "@/Components/Datatable/PaginationTable.vue";
-import AlertAction from "@/Components/AlertAction.vue";
 
 import { Button } from "@/Components/ui/button";
-
 import { CardContent, CardFooter } from "@/Components/ui/card";
 
 import {
@@ -23,12 +21,10 @@ import {
 
 import {
     IconArrowsDownUp,
-    IconPencil,
-    IconShield,
-    IconTrash,
+    IconKey,
 } from "@tabler/icons-vue";
 
-import { deleteAction } from "@/lib/utils";
+import { formatDateIndo } from "@/lib/utils";
 
 const props = defineProps({
     permissions: Object,
@@ -38,9 +34,7 @@ const props = defineProps({
 const emit = defineEmits(["edit"]);
 
 const permissions = computed(() => props.permissions?.data ?? []);
-
 const permissionMeta = computed(() => props.permissions?.meta ?? {});
-
 const permissionLinks = computed(() => props.permissions?.links ?? []);
 
 const permissionParams = reactive({
@@ -49,15 +43,49 @@ const permissionParams = reactive({
 
 const onSortPermission = (field) => {
     permissionParams.field = field;
-
     permissionParams.direction =
         permissionParams.direction === "asc" ? "desc" : "asc";
 
-    router.get(route("permissions.index"), permissionParams, {
+    router.get(route("roles.index"), permissionParams, {
         preserveState: true,
         preserveScroll: true,
         only: ["permissions"],
     });
+};
+
+const getModule = (name) => {
+    if (!name) return "Sistem";
+    const parts = name.split(".");
+    const mod = parts[0] ?? "system";
+    const labels = {
+        tickets: "Tiket Helpdesk",
+        assets: "Inventaris Aset IT",
+        maintenances: "Pemeliharaan Aset",
+        procurements: "Pengadaan Perangkat",
+        employees: "Data Pegawai",
+        users: "Manajemen Pengguna",
+        roles: "Peran Jabatan",
+        permissions: "Izin Akses",
+        reports: "Laporan & Rekapitulasi",
+        categories: "Kategori Master",
+        locations: "Lokasi Aset",
+    };
+    return labels[mod] ?? (mod.charAt(0).toUpperCase() + mod.slice(1));
+};
+
+const getActionBadge = (name) => {
+    if (!name) return { label: "Umum", class: "bg-slate-100 text-slate-600 border-slate-200" };
+    const parts = name.split(".");
+    const action = parts[1] ?? "general";
+    const maps = {
+        view: { label: "Lihat Data", class: "bg-sky-500/10 text-sky-600 border-sky-500/20" },
+        create: { label: "Tambah Data", class: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
+        update: { label: "Ubah Data", class: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
+        delete: { label: "Hapus Data", class: "bg-rose-500/10 text-rose-600 border-rose-500/20" },
+        export: { label: "Ekspor Data", class: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20" },
+        approve: { label: "Persetujuan", class: "bg-cyan-500/10 text-cyan-600 border-cyan-500/20" },
+    };
+    return maps[action] ?? { label: action.toUpperCase(), class: "bg-slate-100 text-slate-600 border-slate-200" };
 };
 </script>
 
@@ -66,7 +94,7 @@ const onSortPermission = (field) => {
     <Filter
         v-model:params="permissionParams"
         :state="state"
-        route-name="permissions.index"
+        route-name="roles.index"
         :only="['permissions', 'state']"
     />
 
@@ -77,16 +105,16 @@ const onSortPermission = (field) => {
         <!-- Empty -->
         <EmptyState
             v-if="permissions.length === 0"
-            :icon="IconShield"
-            title="Tidak ada Peran"
-            subtitle="Mulailah dengan menambahkan data peran."
+            :icon="IconKey"
+            title="Belum Ada Izin Akses"
+            subtitle="Belum ada data izin akses yang terdaftar atau sesuai kriteria pencarian."
         />
 
         <!-- Table -->
         <Table v-else class="w-full">
             <TableHeader>
                 <TableRow>
-                    <TableHead>#</TableHead>
+                    <TableHead class="w-12">#</TableHead>
 
                     <TableHead>
                         <Button
@@ -94,21 +122,15 @@ const onSortPermission = (field) => {
                             class="inline-flex group"
                             @click="onSortPermission('name')"
                         >
-                            Nama Peran
-
+                            Nama Izin (Permission)
                             <IconArrowsDownUp class="ml-2 size-4" />
                         </Button>
                     </TableHead>
 
-                    <TableHead>Slug</TableHead>
-
-                    <TableHead>Deskripsi</TableHead>
-
-                    <TableHead>Status</TableHead>
-
-                    <TableHead>Dibuat</TableHead>
-
-                    <TableHead>Aksi</TableHead>
+                    <TableHead>Modul Sistem</TableHead>
+                    <TableHead>Lingkup Aksi</TableHead>
+                    <TableHead>Guard Name</TableHead>
+                    <TableHead>Dibuat Pada</TableHead>
                 </TableRow>
             </TableHeader>
 
@@ -122,74 +144,50 @@ const onSortPermission = (field) => {
                         {{
                             index +
                             1 +
-                            (permissionMeta.current_page - 1) *
-                                permissionMeta.per_page
+                            ((permissionMeta.current_page ?? 1) - 1) *
+                                (permissionMeta.per_page ?? 10)
                         }}
                     </TableCell>
 
-                    <!-- Nama -->
-                    <TableCell>
-                        {{ permission.name }}
+                    <!-- Kode Izin -->
+                    <TableCell class="font-medium">
+                        <div class="flex items-center gap-2">
+                            <div class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
+                                <IconKey class="size-4" />
+                            </div>
+                            <code class="font-mono font-semibold text-xs text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-200 dark:border-cyan-800">
+                                {{ permission.name }}
+                            </code>
+                        </div>
                     </TableCell>
 
-                    <!-- Slug -->
+                    <!-- Modul Sistem -->
                     <TableCell>
-                        {{ permission.slug }}
+                        <span class="font-medium text-slate-800 dark:text-slate-200 text-xs">
+                            {{ getModule(permission.name) }}
+                        </span>
                     </TableCell>
 
-                    <!-- Deskripsi -->
-                    <TableCell>
-                        {{ permission.description ?? "-" }}
-                    </TableCell>
-
-                    <!-- Status -->
+                    <!-- Lingkup Aksi -->
                     <TableCell>
                         <span
-                            :class="
-                                permission.is_active
-                                    ? 'text-green-600'
-                                    : 'text-red-600'
-                            "
-                            class="font-medium"
+                            :class="getActionBadge(permission.name).class"
+                            class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border"
                         >
-                            {{ permission.is_active ? "Aktif" : "Tidak Aktif" }}
+                            {{ getActionBadge(permission.name).label }}
+                        </span>
+                    </TableCell>
+
+                    <!-- Guard Name -->
+                    <TableCell>
+                        <span class="text-xs text-muted-foreground font-mono">
+                            {{ permission.guard_name ?? 'web' }}
                         </span>
                     </TableCell>
 
                     <!-- Dibuat -->
-                    <TableCell>
-                        {{ permission.created_at }}
-                    </TableCell>
-
-                    <!-- Aksi -->
-                    <TableCell>
-                        <div class="flex items-center gap-x-1">
-                            <!-- Edit -->
-                            <Button
-                                variant="blue"
-                                size="sm"
-                                @click="emit('edit', permission)"
-                            >
-                                <IconPencil class="size-4" />
-                            </Button>
-
-                            <!-- Delete -->
-                            <AlertAction
-                                :action="
-                                    () =>
-                                        deleteAction(
-                                            route(
-                                                'permissions.destroy',
-                                                permission.id,
-                                            ),
-                                        )
-                                "
-                            >
-                                <Button variant="red" size="sm">
-                                    <IconTrash class="size-4" />
-                                </Button>
-                            </AlertAction>
-                        </div>
+                    <TableCell class="text-xs text-muted-foreground">
+                        {{ formatDateIndo(permission.created_at) }}
                     </TableCell>
                 </TableRow>
             </TableBody>
@@ -202,16 +200,18 @@ const onSortPermission = (field) => {
     >
         <p class="text-sm text-muted-foreground">
             Menampilkan
-
             <span class="font-medium text-cyan-600">
                 {{ permissionMeta.from ?? 0 }}
             </span>
-
+            sampai
+            <span class="font-medium text-cyan-600">
+                {{ permissionMeta.to ?? 0 }}
+            </span>
             dari
-
-            {{ permissionMeta.total ?? 0 }}
-
-            Peran
+            <span class="font-medium">
+                {{ permissionMeta.total ?? 0 }}
+            </span>
+            Izin Akses
         </p>
 
         <div class="overflow-x-auto">

@@ -28,7 +28,7 @@ import {
     IconTrash,
 } from "@tabler/icons-vue";
 
-import { deleteAction } from "@/lib/utils";
+import { deleteAction, formatDateIndo } from "@/lib/utils";
 
 const props = defineProps({
     roles: Object,
@@ -123,17 +123,24 @@ const onSortRole = (field) => {
                     </TableCell>
 
                     <!-- Nama -->
-                    <TableCell>
-                        {{ role.name }}
+                    <TableCell class="font-semibold text-slate-800 dark:text-foreground">
+                        <div class="flex items-center gap-2">
+                            <div class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300">
+                                <IconShield class="size-4" />
+                            </div>
+                            <span>{{ role.name }}</span>
+                        </div>
                     </TableCell>
 
                     <!-- Slug -->
                     <TableCell>
-                        {{ role.slug }}
+                        <code class="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-mono text-cyan-700 dark:text-cyan-400">
+                            {{ role.slug }}
+                        </code>
                     </TableCell>
 
                     <!-- Deskripsi -->
-                    <TableCell>
+                    <TableCell class="text-xs text-muted-foreground max-w-xs truncate">
                         {{ role.description ?? "-" }}
                     </TableCell>
 
@@ -142,30 +149,34 @@ const onSortRole = (field) => {
                         <span
                             :class="
                                 role.is_active
-                                    ? 'text-green-600'
-                                    : 'text-red-600'
+                                    ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:text-emerald-400'
+                                    : 'bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:text-rose-400'
                             "
-                            class="font-medium"
+                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold"
                         >
                             {{ role.is_active ? "Aktif" : "Tidak Aktif" }}
                         </span>
                     </TableCell>
 
                     <!-- Dibuat -->
-                    <TableCell>
-                        {{ role.created_at }}
+                    <TableCell class="text-xs text-slate-600 dark:text-slate-400">
+                        {{ formatDateIndo(role.created_at) }}
                     </TableCell>
 
                     <!-- Aksi -->
                     <TableCell>
-                        <div class="flex items-center gap-x-1">
+                        <div class="flex items-center gap-1">
                             <!-- Edit -->
                             <Button
-                                variant="blue"
+                                type="button"
+                                variant="ghost"
                                 size="sm"
+                                class="h-8 px-2 text-cyan-600 hover:text-cyan-700 hover:bg-cyan-50 dark:hover:bg-cyan-950/40"
                                 @click="emit('edit', role)"
+                                title="Edit Peran"
                             >
-                                <IconPencil class="size-4" />
+                                <IconPencil class="size-3.5 mr-1" />
+                                Edit
                             </Button>
 
                             <!-- Delete -->
@@ -174,11 +185,19 @@ const onSortRole = (field) => {
                                     () =>
                                         deleteAction(
                                             route('roles.destroy', role.id),
+                                            'Peran'
                                         )
                                 "
                             >
-                                <Button variant="red" size="sm">
-                                    <IconTrash class="size-4" />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    class="h-8 px-2 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40"
+                                    title="Hapus Peran"
+                                >
+                                    <IconTrash class="size-3.5 mr-1" />
+                                    Hapus
                                 </Button>
                             </AlertAction>
                         </div>

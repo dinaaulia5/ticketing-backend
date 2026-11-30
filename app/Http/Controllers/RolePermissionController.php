@@ -38,8 +38,20 @@ class RolePermissionController extends Controller
             ->paginate(request()->permission_load ?? 10)
             ->withQueryString();
 
+        $totalRoles = Role::count();
+        $activeRoles = Role::where('is_active', true)->count();
+        $totalPermissions = Permission::count();
+        $assignedUsersCount = \App\Models\User::has('roles')->count();
+
         return inertia('User/Role/Index', [
             'pageSettings' => fn() => RolePage::index(),
+
+            'statistics' => fn() => [
+                'total_roles' => $totalRoles,
+                'active_roles' => $activeRoles,
+                'total_permissions' => $totalPermissions,
+                'assigned_users' => $assignedUsersCount,
+            ],
 
             'roles' => fn() => $this->roleResource($roles),
 

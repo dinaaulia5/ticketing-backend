@@ -45,8 +45,12 @@ class RoleSeeder extends Seeder
         |--------------------------------------------------------------------------
         */
 
-        $user = User::where('email', 'user@gmail.com')->firstOrFail();
+        $user = User::where('email', 'dinakayla29@gmail.com')
+            ->orWhere('email', 'user@gmail.com')
+            ->first() ?? User::first();
 
-        $user->syncRoles([$role]);
+        if ($user) {
+            $user->syncRoles([$role]);
+        }
     }
 }

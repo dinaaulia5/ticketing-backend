@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Employee extends Model
 {
     use HasUuids, HasFilter, HasSorting, SoftDeletes;
+
     protected $table = 'employees';
     protected $keyType = 'string';
     public $incrementing = false;
@@ -23,7 +24,17 @@ class Employee extends Model
         'division',
         'position',
         'departement_code',
+        'phone',
         'employee_status',
+    ];
+
+    protected $searchable = [
+        'name',
+        'nup',
+        'division',
+        'position',
+        'departement_code',
+        'phone',
     ];
 
     public function user(): HasOne

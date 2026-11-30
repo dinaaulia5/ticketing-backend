@@ -15,7 +15,7 @@ class UserSeeder extends Seeder
 
         User::updateOrCreate(
             [
-                'email' => 'user@gmail.com',
+                'email' => 'dinakayla29@gmail.com',
             ],
             [
                 'employee_id' => $employee->id,

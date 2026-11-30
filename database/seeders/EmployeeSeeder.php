@@ -19,6 +19,7 @@ class EmployeeSeeder extends Seeder
                 'division' => 'Human Capital dan Teknologi Informasi',
                 'position' => 'Staf Sistem Sentralisasi Keuangan',
                 'departement_code' => 'HCTI',
+                'phone' => '083107274211',
                 'employee_status' => 'active',
             ]
         );

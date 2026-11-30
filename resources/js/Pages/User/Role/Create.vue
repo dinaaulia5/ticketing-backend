@@ -45,7 +45,9 @@ const emit = defineEmits(["update:open"]);
 const form = useForm({
     code: "",
     name: "",
+    slug: "",
     description: "",
+    is_active: true,
 });
 
 /*
@@ -209,15 +211,15 @@ const submit = () => {
 
                     <Button
                         type="submit"
-                        variant="emerald"
+                        variant="cyan"
                         :disabled="form.processing"
                     >
                         {{
                             form.processing
                                 ? "Menyimpan..."
                                 : mode === "create"
-                                  ? "Simpan"
-                                  : "Perbarui"
+                                  ? "Simpan Peran"
+                                  : "Perbarui Peran"
                         }}
                     </Button>
                 </div>
