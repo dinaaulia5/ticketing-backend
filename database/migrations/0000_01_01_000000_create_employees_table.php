@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('division');
             $table->string('position');
             $table->string('departement_code');
+            $table->string('phone', 25)->nullable();
             $table->enum('employee_status', ['active', 'deactive', 'suspend'])
                 ->default('active');
 

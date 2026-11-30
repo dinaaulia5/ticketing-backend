@@ -12,8 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('ticket_assets', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
+            $table->foreignUuid('ticket_id')->constrained('tickets')->cascadeOnDelete();
+            $table->foreignUuid('asset_id')->constrained('assets')->cascadeOnDelete();
+            $table->string('relation_type', 30)->default('affected'); // 'affected' (perangkat rusak) atau 'allocated' (perangkat diserahkan)
+            $table->text('notes')->nullable();
             $table->timestamps();
+
+            $table->unique(['ticket_id', 'asset_id']);
         });
     }
 

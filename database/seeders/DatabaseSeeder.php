@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             PermissionSeeder::class,
             RoleSeeder::class,
+            SlaPolicySeeder::class,
+            HelpdeskSampleDataSeeder::class,
         ]);
     }
 }
