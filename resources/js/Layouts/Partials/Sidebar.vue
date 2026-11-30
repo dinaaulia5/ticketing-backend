@@ -17,7 +17,12 @@ import {
     IconBriefcase,
     IconTicket,
     IconCategory,
-    IconLayoutSidebar,
+    IconDevices,
+    IconClockHour4,
+    IconArrowsExchange,
+    IconTool,
+    IconTruckDelivery,
+    IconFileAnalytics,
 } from "@tabler/icons-vue";
 
 import { can } from "@/lib/permissions";
@@ -72,10 +77,8 @@ const toggleAccessPopup = async () => {
 
     if (!rect) return;
 
-    // Perkiraan tinggi popup
     const popupHeight = 150;
 
-    // Posisi vertikal mengikuti tombol Shield
     const top = Math.min(
         Math.max(rect.top, 12),
         window.innerHeight - popupHeight - 12,
@@ -114,36 +117,32 @@ const hasPermission = (permission) => {
 };
 
 // ========================================
-// USER MANAGEMENT
+// SECTION ACCESS COMPUTED
 // ========================================
 
 const hasUserManagement = computed(() => {
     return hasPermission("users.view") || hasPermission("employees.view");
 });
 
-// ========================================
-// ACCESS MANAGEMENT
-// ========================================
-
 const hasAccessManagement = computed(() => {
     return hasPermission("roles.view") || hasPermission("permissions.view");
+});
+
+const hasTicketManagement = computed(() => {
+    return hasPermission("tickets.view");
+});
+
+const hasAssetManagement = computed(() => {
+    return hasPermission("assets.view");
+});
+
+const hasMasterData = computed(() => {
+    return hasPermission("categories.view");
 });
 
 const accessManagementOpen = ref(
     props.url.startsWith("/roles") || props.url.startsWith("/permissions"),
 );
-
-// ========================================
-// MASTER
-// ========================================
-
-const hasMaster = computed(() => {
-    return (
-        hasPermission("categories.view") ||
-        hasPermission("tickets.view") ||
-        hasPermission("assets.view")
-    );
-});
 
 // Buka dropdown otomatis ketika masuk halaman terkait
 watch(
@@ -158,40 +157,26 @@ watch(
 
 <template>
     <nav
-        class="flex flex-1 flex-col gap-y-6 overflow-y-auto scrollbar-none"
+        class="flex flex-1 flex-col gap-y-6 overflow-y-auto scrollbar-none pb-8"
         :class="collapsed ? 'items-center' : ''"
     >
-        <!-- LOGO & COLLAPSE BUTTON -->
+        <!-- LOGO -->
         <div
             class="flex w-full shrink-0 items-center"
-            :class="collapsed ? 'justify-center' : 'justify-between'"
+            :class="collapsed ? 'justify-center' : 'justify-start'"
         >
             <!-- Logo saat sidebar terbuka -->
             <div v-if="!collapsed" class="min-w-0 flex-1">
-                <ApplicationLogo url="#" />
+                <ApplicationLogo :url="route('dashboard')" />
             </div>
 
-            <!-- Logo saat sidebar tertutup -->
-            <button
+            <!-- Icon saat sidebar tertutup -->
+            <div
                 v-else
-                type="button"
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-white transition-colors hover:bg-cyan-600"
-                title="Buka sidebar"
-                @click="emit('toggle-collapse')"
+                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-cyan-500 to-cyan-600 text-white shadow-sm shadow-cyan-500/20"
             >
                 <IconTicket class="size-6" />
-            </button>
-
-            <!-- Tombol tutup sidebar -->
-            <button
-                v-if="collapsible && !collapsed"
-                type="button"
-                class="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                title="Tutup sidebar"
-                @click="emit('toggle-collapse')"
-            >
-                <IconLayoutSidebar class="size-5" />
-            </button>
+            </div>
         </div>
 
         <!-- USER PROFILE -->
@@ -212,8 +197,8 @@ watch(
                         {{ auth?.name }}
                     </span>
 
-                    <span class="line-clamp-1 text-xs text-muted-foreground">
-                        {{ auth?.id }}
+                    <span class="line-clamp-1 text-xs text-muted-foreground font-mono">
+                        {{ auth?.employee?.nup ? `NUP. ${auth.employee.nup}` : auth?.email }}
                     </span>
                 </div>
             </CardContent>
@@ -230,60 +215,159 @@ watch(
             </Avatar>
         </div>
 
-        <!-- MENU -->
-        <ul role="list" class="flex w-full flex-1 flex-col gap-y-2">
-            <!-- GENERAL -->
+        <!-- MENU ITEMS -->
+        <ul role="list" class="flex w-full flex-1 flex-col gap-y-1">
+            <!-- 1. GENERAL / UTAMA -->
             <li
                 v-if="!collapsed"
-                class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
             >
-                General
+                Utama
             </li>
 
             <NavLink
                 title="Dashboard"
                 :url="route('dashboard')"
-                :active="url.startsWith('/dashboard')"
+                :active="url.startsWith('/dashboard') || url === '/'"
                 :icon="IconLayoutDashboard"
                 :collapsed="collapsed"
             />
 
-            <!-- USER MANAGEMENT -->
-            <template v-if="hasUserManagement">
+            <!-- 2. HELPDESK & LAYANAN IT -->
+            <template v-if="hasTicketManagement">
                 <li
                     v-if="!collapsed"
-                    class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                    class="mt-4 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
                 >
-                    User Management
+                    Layanan Helpdesk
                 </li>
 
+                <!-- Semua Tiket -->
                 <NavLink
-                    v-if="hasPermission('users.view')"
-                    title="Users"
-                    :url="route('users.index')"
-                    :active="url.startsWith('/users')"
-                    :icon="IconUsers"
+                    title="Tiket Layanan"
+                    :url="route('tickets.index')"
+                    :active="url.startsWith('/tickets')"
+                    :icon="IconTicket"
                     :collapsed="collapsed"
                 />
 
+                <!-- Kebijakan SLA IT -->
+                <NavLink
+                    title="Kebijakan SLA"
+                    :url="route('sla-policies.index')"
+                    :active="url.startsWith('/sla-policies')"
+                    :icon="IconClockHour4"
+                    :collapsed="collapsed"
+                />
+            </template>
+
+            <!-- 3. ASET & INVENTARIS IT -->
+            <template v-if="hasAssetManagement">
+                <li
+                    v-if="!collapsed"
+                    class="mt-4 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
+                >
+                    Aset & Inventaris
+                </li>
+
+                <!-- Daftar Aset IT -->
+                <NavLink
+                    title="Daftar Aset IT"
+                    :url="route('assets.index')"
+                    :active="url.startsWith('/assets')"
+                    :icon="IconDevices"
+                    :collapsed="collapsed"
+                />
+
+                <!-- Peminjaman & Alokasi Aset -->
+                <NavLink
+                    title="Alokasi & Peminjaman"
+                    :url="route('asset-assignments.index')"
+                    :active="url.startsWith('/asset-assignments')"
+                    :icon="IconArrowsExchange"
+                    :collapsed="collapsed"
+                />
+
+                <!-- Log Pemeliharaan / Maintenance -->
+                <NavLink
+                    title="Pemeliharaan & Servis"
+                    :url="route('asset-maintenances.index')"
+                    :active="url.startsWith('/asset-maintenances')"
+                    :icon="IconTool"
+                    :collapsed="collapsed"
+                />
+
+                <!-- Pengadaan & Persetujuan (Procurement & Approval) -->
+                <NavLink
+                    title="Pengadaan & Approval"
+                    :url="route('procurement-requests.index')"
+                    :active="url.startsWith('/procurement-requests')"
+                    :icon="IconTruckDelivery"
+                    :collapsed="collapsed"
+                />
+            </template>
+
+            <!-- 4. MASTER DATA -->
+            <template v-if="hasMasterData">
+                <li
+                    v-if="!collapsed"
+                    class="mt-4 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
+                >
+                    Data Master
+                </li>
+
+                <NavLink
+                    title="Kategori & Subsistem"
+                    :url="route('categories.index')"
+                    :active="url.startsWith('/categories')"
+                    :icon="IconCategory"
+                    :collapsed="collapsed"
+                />
+            </template>
+
+            <!-- 5. PENGGUNA & SDM -->
+            <template v-if="hasUserManagement">
+                <li
+                    v-if="!collapsed"
+                    class="mt-4 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
+                >
+                    Pengguna & SDM
+                </li>
+
                 <NavLink
                     v-if="hasPermission('employees.view')"
-                    title="Employees"
+                    title="Pegawai / Karyawan"
                     :url="route('employees.index')"
                     :active="url.startsWith('/employees')"
                     :icon="IconBriefcase"
                     :collapsed="collapsed"
                 />
+
+                <NavLink
+                    v-if="hasPermission('users.view')"
+                    title="Akun Pengguna"
+                    :url="route('users.index')"
+                    :active="url.startsWith('/users')"
+                    :icon="IconUsers"
+                    :collapsed="collapsed"
+                />
             </template>
 
-            <!-- ACCESS MANAGEMENT -->
-            <li v-if="hasAccessManagement" class="relative w-full">
+            <!-- 6. AKSES & KEAMANAN -->
+            <li v-if="hasAccessManagement" class="relative w-full mt-4">
+                <div
+                    v-if="!collapsed"
+                    class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
+                >
+                    Akses & Keamanan
+                </div>
+
                 <button
                     ref="accessTriggerRef"
                     type="button"
                     class="flex w-full items-center gap-x-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-muted"
                     :class="collapsed ? 'justify-center px-0' : ''"
-                    :title="collapsed ? 'Access Management' : undefined"
+                    :title="collapsed ? 'Akses & Peran' : undefined"
                     @click.stop="
                         collapsed
                             ? toggleAccessPopup()
@@ -293,7 +377,7 @@ watch(
                     <IconShield class="size-5 shrink-0" />
 
                     <span v-if="!collapsed" class="flex-1 text-left">
-                        Access Management
+                        Hak Akses (RBAC)
                     </span>
 
                     <IconChevronDown
@@ -320,7 +404,7 @@ watch(
                     >
                         <NavLink
                             v-if="hasPermission('roles.view')"
-                            title="Roles"
+                            title="Role Jabatan"
                             :url="route('roles.index')"
                             :active="url.startsWith('/roles')"
                             :icon="IconShield"
@@ -328,7 +412,7 @@ watch(
 
                         <NavLink
                             v-if="hasPermission('permissions.view')"
-                            title="Permissions"
+                            title="Izin Akses (Permissions)"
                             :url="route('permissions.index')"
                             :active="url.startsWith('/permissions')"
                             :icon="IconKey"
@@ -337,46 +421,20 @@ watch(
                 </Transition>
             </li>
 
-            <!-- MASTER -->
-            <template v-if="hasMaster">
+            <!-- 7. LAPORAN & ANALITIK -->
+            <template v-if="isSuperAdmin || hasPermission('reports.view')">
                 <li
                     v-if="!collapsed"
-                    class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                    class="mt-4 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80"
                 >
-                    Master
+                    Laporan & Analitik
                 </li>
 
                 <NavLink
-                    v-if="hasPermission('categories.view')"
-                    title="Category & Subsystem"
-                    :url="route('categories.index')"
-                    :active="url.startsWith('/categories')"
-                    :icon="IconCategory"
-                    :collapsed="collapsed"
-                />
-
-                <NavLink
-                    v-if="hasPermission('tickets.view')"
-                    title="Ticket"
-                    :url="route('tickets.index')"
-                    :active="url.startsWith('/tickets')"
-                    :icon="IconTicket"
-                    :collapsed="collapsed"
-                />
-
-                <li
-                    v-if="!collapsed"
-                    class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                >
-                    Master
-                </li>
-
-                <NavLink
-                    v-if="hasPermission('assets.view')"
-                    title="Asset"
-                    :url="route('assets.index')"
-                    :active="url.startsWith('/assets')"
-                    :icon="IconCategory"
+                    title="Laporan & Rekapitulasi"
+                    :url="route('reports.index')"
+                    :active="url.startsWith('/reports')"
+                    :icon="IconFileAnalytics"
                     :collapsed="collapsed"
                 />
             </template>
@@ -402,13 +460,13 @@ watch(
                 <div
                     class="mb-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                    Access Management
+                    Hak Akses (RBAC)
                 </div>
 
                 <div class="space-y-1">
                     <NavLink
                         v-if="hasPermission('roles.view')"
-                        title="Roles"
+                        title="Role Jabatan"
                         :url="route('roles.index')"
                         :active="url.startsWith('/roles')"
                         :icon="IconShield"
@@ -417,7 +475,7 @@ watch(
 
                     <NavLink
                         v-if="hasPermission('permissions.view')"
-                        title="Permissions"
+                        title="Izin Akses (Permissions)"
                         :url="route('permissions.index')"
                         :active="url.startsWith('/permissions')"
                         :icon="IconKey"

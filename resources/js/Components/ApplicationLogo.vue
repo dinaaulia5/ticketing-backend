@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from "@inertiajs/vue3";
-import { IconPlaneArrival } from "@tabler/icons-vue";
+import { IconTicket } from "@tabler/icons-vue";
 
 const props = defineProps({
     url: {
@@ -39,9 +39,9 @@ const handleClick = (event) => {
     >
         <!-- LOGO ICON -->
         <div
-            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-cyan-500 to-blue-200"
+            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-cyan-500 to-cyan-600 shadow-sm shadow-cyan-500/20"
         >
-            <IconPlaneArrival class="size-6 text-white" />
+            <IconTicket class="size-6 text-white" />
         </div>
 
         <!-- LOGO TEXT -->

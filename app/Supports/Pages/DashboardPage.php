@@ -8,10 +8,10 @@ class DashboardPage
     {
         return [
             'title' => 'Dashboard',
-            'subtitle' => 'Pantau aktivitas pelatihan, perkembangan peserta, dan statistik pembelajaran secara real-time.',
+            'subtitle' => 'Berikut ringkasan layanan IT di PT XYZ hari ini.',
             'banner' => [
-                'title' => 'Selamat Datang di Smart Learning Hub',
-                'subtitle' => 'Kelola program pelatihan, peserta, materi pembelajaran, serta pantau progres pembelajaran untuk meningkatkan kompetensi SDM.',
+                'title' => 'Selamat Datang, Dina',
+                'subtitle' => 'Berikut ringkasan layanan IT di PT XYZ hari ini.',
             ],
         ];
     }
@@ -24,7 +24,7 @@ class DashboardPage
                 'href' => route('dashboard'),
             ],
             [
-                'label' => 'Dashboard',
+                'label' => 'Overview',
             ],
         ];
     }

@@ -7,6 +7,7 @@ import {
 } from "@headlessui/vue";
 
 import Sidebar from "@/Layouts/Partials/Sidebar.vue";
+import Navbar from "@/Layouts/Partials/Navbar.vue";
 
 import { ref, computed } from "vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
@@ -187,12 +188,17 @@ const url = computed(() => page.url);
         <!-- MAIN CONTENT -->
         <!-- ================================== -->
         <main
-            class="min-h-screen min-w-0 py-4 transition-[padding] duration-300 ease-in-out dark:bg-background"
+            class="flex min-h-screen min-w-0 flex-col transition-[padding] duration-300 ease-in-out dark:bg-background lg:pt-14"
             :class="sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72'"
         >
-            <div
-                class="w-full min-w-0 max-w-full overflow-x-hidden px-4 sm:px-6 lg:px-8"
-            >
+            <!-- Desktop Navbar -->
+            <Navbar
+                :collapsed="sidebarCollapsed"
+                @toggle-sidebar="toggleSidebar"
+            />
+
+            <!-- Page Content -->
+            <div class="w-full min-w-0 max-w-full flex-1 overflow-x-hidden px-4 py-4 sm:px-6 lg:px-8">
                 <slot />
             </div>
 

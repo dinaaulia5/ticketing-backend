@@ -42,6 +42,16 @@ defineProps({
         type: Boolean,
         default: false,
     },
+
+    badge: {
+        type: String,
+        default: null,
+    },
+
+    badgeVariant: {
+        type: String,
+        default: "warning", // 'warning', 'info', 'success', 'neutral'
+    },
 });
 </script>
 
@@ -77,6 +87,25 @@ defineProps({
         <!-- TITLE -->
         <span v-if="!collapsed" class="min-w-0 flex-1 truncate text-sm">
             {{ title }}
+        </span>
+
+        <!-- BADGE STATUS -->
+        <span
+            v-if="badge && !collapsed"
+            class="ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider border shrink-0"
+            :class="
+                active
+                    ? 'bg-white/20 text-white border-white/30'
+                    : badgeVariant === 'info'
+                    ? 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20'
+                    : badgeVariant === 'success'
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                    : badgeVariant === 'neutral'
+                    ? 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20'
+                    : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+            "
+        >
+            {{ badge }}
         </span>
     </Link>
 </template>
