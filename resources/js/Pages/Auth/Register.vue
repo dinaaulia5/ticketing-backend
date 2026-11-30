@@ -1,15 +1,27 @@
 <script setup>
+import { ref } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
+import {
+    IconUser,
+    IconMail,
+    IconLock,
+    IconLockCheck,
+    IconEye,
+    IconEyeOff,
+    IconLoader2,
+    IconArrowRight,
+} from "@tabler/icons-vue";
 
+import AuthLayout from "@/Layouts/AuthLayout.vue";
 import ApplicationLogo from "@/Components/ApplicationLogo.vue";
 import InputError from "@/Components/InputError.vue";
+import AuthSideBanner from "./Components/AuthSideBanner.vue";
 
 import { Alert, AlertDescription } from "@/Components/ui/alert";
 import { Button } from "@/Components/ui/button";
 import { Card, CardContent } from "@/Components/ui/card";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
-import AuthLayout from "@/Layouts/AuthLayout.vue";
 
 defineOptions({
     layout: AuthLayout,
@@ -18,6 +30,9 @@ defineOptions({
 const props = defineProps({
     status: String,
 });
+
+const showPassword = ref(false);
+const showPasswordConfirmation = ref(false);
 
 const form = useForm({
     name: "",
@@ -36,148 +51,187 @@ const onHandleSubmit = () => {
 </script>
 
 <template>
-    <Head title="Register" />
+    <Head title="Pendaftaran Akun - Sistem Helpdesk IT" />
 
     <div class="flex flex-col gap-6">
-        <Card class="overflow-hidden">
+        <Card class="overflow-hidden border border-slate-200/90 shadow-xl dark:border-slate-800 rounded-2xl">
             <CardContent class="grid p-0 md:grid-cols-2">
-                <!-- FORM -->
-                <form class="p-6 md:p-8" @submit.prevent="onHandleSubmit">
-                    <div class="flex flex-col gap-6">
-                        <!-- Logo -->
-                        <div class="flex flex-col items-center text-center">
+                <!-- FORM COLUMN -->
+                <div class="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+                    <form @submit.prevent="onHandleSubmit" class="space-y-5">
+                        <!-- Logo & Heading -->
+                        <div class="flex flex-col items-center text-center sm:items-start sm:text-left">
                             <ApplicationLogo />
 
-                            <h1 class="mt-6 text-2xl font-bold leading-relaxed">
-                                Selamat Datang
-                            </h1>
-
-                            <p class="text-sm text-muted-foreground">
-                                Mulai daftar sekarang untuk menggunakan Travel
-                                Agentic.
-                            </p>
+                            <div class="mt-6 space-y-1">
+                                <h1 class="text-2xl font-bold tracking-tight text-foreground">
+                                    Daftar Akun Karyawan
+                                </h1>
+                                <p class="text-sm text-muted-foreground">
+                                    Buat akun baru untuk mengakses portal pelaporan dan permohonan layanan IT.
+                                </p>
+                            </div>
 
                             <Alert
                                 v-if="status"
-                                variant="success"
-                                class="mt-4 w-full"
+                                class="mt-4 w-full border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800/40 dark:bg-cyan-950/30 dark:text-cyan-300"
                             >
-                                <AlertDescription>
+                                <AlertDescription class="text-xs font-medium">
                                     {{ status }}
                                 </AlertDescription>
                             </Alert>
                         </div>
 
-                        <!-- Name -->
-                        <div class="grid gap-2">
-                            <Label for="name"> Nama </Label>
+                        <!-- Inputs -->
+                        <div class="space-y-3.5">
+                            <!-- Name -->
+                            <div class="space-y-1.5">
+                                <Label for="name" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Nama Lengkap Karyawan
+                                </Label>
+                                <div class="relative">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                                        <IconUser class="size-4" />
+                                    </div>
+                                    <Input
+                                        id="name"
+                                        v-model="form.name"
+                                        type="text"
+                                        placeholder="Nama Lengkap Anda"
+                                        autocomplete="name"
+                                        autofocus
+                                        :disabled="form.processing"
+                                        class="pl-10 h-10 border-slate-200 focus-visible:ring-cyan-500 dark:border-slate-700"
+                                    />
+                                </div>
+                                <InputError :message="form.errors.name" />
+                            </div>
 
-                            <Input
-                                id="name"
-                                v-model="form.name"
-                                type="text"
-                                placeholder="Dina Nur Auliana"
-                                autocomplete="name"
-                                autofocus
-                            />
+                            <!-- Email -->
+                            <div class="space-y-1.5">
+                                <Label for="email" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Email Perusahaan / Aktif
+                                </Label>
+                                <div class="relative">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                                        <IconMail class="size-4" />
+                                    </div>
+                                    <Input
+                                        id="email"
+                                        v-model="form.email"
+                                        type="email"
+                                        placeholder="karyawan@perusahaan.com"
+                                        autocomplete="username"
+                                        :disabled="form.processing"
+                                        class="pl-10 h-10 border-slate-200 focus-visible:ring-cyan-500 dark:border-slate-700"
+                                    />
+                                </div>
+                                <InputError :message="form.errors.email" />
+                            </div>
 
-                            <InputError :message="form.errors.name" />
+                            <!-- Password -->
+                            <div class="space-y-1.5">
+                                <Label for="password" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Password
+                                </Label>
+                                <div class="relative">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                                        <IconLock class="size-4" />
+                                    </div>
+                                    <Input
+                                        id="password"
+                                        v-model="form.password"
+                                        :type="showPassword ? 'text' : 'password'"
+                                        placeholder="Minimal 8 karakter"
+                                        autocomplete="new-password"
+                                        :disabled="form.processing"
+                                        class="pl-10 pr-10 h-10 border-slate-200 focus-visible:ring-cyan-500 dark:border-slate-700"
+                                    />
+                                    <button
+                                        type="button"
+                                        tabindex="-1"
+                                        @click="showPassword = !showPassword"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
+                                    >
+                                        <IconEyeOff v-if="showPassword" class="size-4" />
+                                        <IconEye v-else class="size-4" />
+                                    </button>
+                                </div>
+                                <InputError :message="form.errors.password" />
+                            </div>
+
+                            <!-- Password Confirmation -->
+                            <div class="space-y-1.5">
+                                <Label for="password_confirmation" class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Konfirmasi Password
+                                </Label>
+                                <div class="relative">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
+                                        <IconLockCheck class="size-4" />
+                                    </div>
+                                    <Input
+                                        id="password_confirmation"
+                                        v-model="form.password_confirmation"
+                                        :type="showPasswordConfirmation ? 'text' : 'password'"
+                                        placeholder="Ketik ulang password"
+                                        autocomplete="new-password"
+                                        :disabled="form.processing"
+                                        class="pl-10 pr-10 h-10 border-slate-200 focus-visible:ring-cyan-500 dark:border-slate-700"
+                                    />
+                                    <button
+                                        type="button"
+                                        tabindex="-1"
+                                        @click="showPasswordConfirmation = !showPasswordConfirmation"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
+                                    >
+                                        <IconEyeOff v-if="showPasswordConfirmation" class="size-4" />
+                                        <IconEye v-else class="size-4" />
+                                    </button>
+                                </div>
+                                <InputError :message="form.errors.password_confirmation" />
+                            </div>
                         </div>
 
-                        <!-- Email -->
-                        <div class="grid gap-2">
-                            <Label for="email"> Email </Label>
-
-                            <Input
-                                id="email"
-                                v-model="form.email"
-                                type="email"
-                                placeholder="dina@email.com"
-                                autocomplete="username"
-                            />
-
-                            <InputError :message="form.errors.email" />
-                        </div>
-
-                        <!-- Password -->
-                        <div class="grid gap-2">
-                            <Label for="password"> Password </Label>
-
-                            <Input
-                                id="password"
-                                v-model="form.password"
-                                type="password"
-                                placeholder="********"
-                                autocomplete="new-password"
-                            />
-
-                            <InputError :message="form.errors.password" />
-                        </div>
-
-                        <!-- Password Confirmation -->
-                        <div class="grid gap-2">
-                            <Label for="password_confirmation">
-                                Konfirmasi Password
-                            </Label>
-
-                            <Input
-                                id="password_confirmation"
-                                v-model="form.password_confirmation"
-                                type="password"
-                                placeholder="********"
-                                autocomplete="new-password"
-                            />
-
-                            <InputError
-                                :message="form.errors.password_confirmation"
-                            />
-                        </div>
-
-                        <!-- Submit -->
+                        <!-- Submit Button -->
                         <Button
                             type="submit"
-                            variant="cyan"
-                            class="w-full"
+                            class="w-full h-10 gap-2 bg-gradient-to-r from-cyan-600 to-cyan-500 text-white font-semibold shadow-md hover:from-cyan-700 hover:to-cyan-600 transition-all duration-200"
                             :disabled="form.processing"
                         >
-                            Daftar
+                            <IconLoader2 v-if="form.processing" class="size-4 animate-spin" />
+                            <span>{{ form.processing ? "Mendaftarkan Akun..." : "Daftar Akun Baru" }}</span>
+                            <IconArrowRight v-if="!form.processing" class="size-4" />
                         </Button>
 
-                        <!-- Login -->
-                        <div class="text-center text-sm">
-                            Sudah memiliki akun?
-
+                        <!-- Login Prompt -->
+                        <div class="text-center text-xs text-muted-foreground pt-2 border-t border-slate-100 dark:border-slate-800">
+                            Sudah memiliki akun terdaftar?
                             <Link
                                 :href="route('login')"
-                                class="underline underline-offset-4"
+                                class="font-semibold text-cyan-600 hover:text-cyan-700 hover:underline dark:text-cyan-400 ml-1"
                             >
-                                Login
+                                Masuk ke Portal
                             </Link>
                         </div>
-                    </div>
-                </form>
+                    </form>
 
-                <!-- Image -->
-                <div class="relative hidden bg-muted md:block">
-                    <img
-                        src="/images/logo.png"
-                        alt="Register"
-                        class="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
-                    />
+                    <!-- Footer Note -->
+                    <div class="mt-6 text-center sm:text-left text-[11px] text-muted-foreground">
+                        Sistem Helpdesk & IT Asset Management &bull; Hak Cipta &copy; {{ new Date().getFullYear() }}
+                    </div>
                 </div>
+
+                <!-- RIGHT BRANDING COLUMN -->
+                <AuthSideBanner
+                    title="Pendaftaran Akun Pengguna IT"
+                    subtitle="Dapatkan akses terpusat untuk pelaporan kendala teknis, permohonan lisensi software, dan inventaris fasilitas kantor."
+                />
             </CardContent>
         </Card>
 
-        <div
-            class="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary"
-        >
-            Dengan mengklik lanjutkan, Anda menyetujui
-
-            <Link href="#"> Persyaratan Layanan </Link>
-
-            dan
-
-            <Link href="#"> Kebijakan Privasi Kami </Link>
+        <!-- Terms Footer -->
+        <div class="text-center text-xs text-muted-foreground">
+            Dengan mendaftar, Anda menyetujui kebijakan operasional dan keamanan data IT perusahaan.
         </div>
     </div>
 </template>

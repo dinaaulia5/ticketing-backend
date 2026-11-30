@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,13 +30,26 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'nup' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Custom attributes for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'nup' => 'NUP atau Email',
+            'password' => 'Password',
+        ];
+    }
+
+    /**
+     * Attempt to authenticate the request's credentials using NUP (or email fallback).
      *
      * @throws ValidationException
      */
@@ -42,13 +57,46 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credential = $this->string('nup')->trim()->toString();
+
+        $user = null;
+
+        // 1. Jika credential berupa numerik / angka, prioritaskan pencarian NUP pada relasi employees
+        if (is_numeric($credential)) {
+            $user = User::with('employee')
+                ->whereHas('employee', function ($query) use ($credential) {
+                    $query->where('nup', (int) $credential);
+                })
+                ->first();
+        }
+
+        // 2. Fallback: Cari berdasarkan email jika input bukan NUP atau tidak ditemukan di tabel employees
+        if (! $user) {
+            $user = User::with('employee')
+                ->where('email', $credential)
+                ->first();
+        }
+
+        // 3. Verifikasi user dan password
+        if (! $user || ! Hash::check($this->string('password')->toString(), $user->password)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'nup' => 'NUP / Email atau password yang dimasukkan tidak sesuai.',
             ]);
         }
+
+        // 4. Verifikasi status keaktifan pegawai jika data employee terhubung
+        if ($user->employee && $user->employee->employee_status !== 'active') {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'nup' => 'Akun karyawan Anda berstatus ' . $user->employee->employee_status . '. Silakan hubungi tim IT Helpdesk.',
+            ]);
+        }
+
+        // 5. Berhasil login
+        Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }
@@ -69,7 +117,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            'nup' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -81,6 +129,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('nup')).'|'.$this->ip());
     }
 }

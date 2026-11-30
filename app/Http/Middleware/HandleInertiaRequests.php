@@ -45,6 +45,9 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        if ($user) {
+            $user->loadMissing('employee');
+        }
 
         return [
             ...parent::share($request),
