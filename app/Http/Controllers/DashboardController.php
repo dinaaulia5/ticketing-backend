@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Asset\Asset;
 use App\Models\Master\Category;
 use App\Models\Ticket\Ticket;
+use App\Models\Ticket\TicketSlaTracking;
 use App\Supports\Pages\DashboardPage;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Response;
 
@@ -13,111 +14,181 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $userName = $request->user()?->name ?? 'Dina';
+        $user = $request->user();
+        $userName = $user?->name ?? 'Dina';
         $firstName = explode(' ', trim($userName))[0] ?? 'Dina';
+        $canViewAllTickets = $user && ($user->hasRole(['Super Admin', 'super-admin']) || $user->can('tickets.view-all'));
 
-        // Default mockup statistics matching the UI design
         $statistics = [
-            'total_tickets' => 148,
-            'total_trend' => '+12% dari minggu lalu',
-            'open_tickets' => 36,
-            'in_progress_tickets' => 52,
-            'resolved_tickets' => 56,
-            'resolved_trend' => '+18%',
-            'overdue_sla' => 4,
-            'overdue_trend' => '-33%',
+            'total_tickets' => 0,
+            'total_trend' => 'Data terkini',
+            'open_tickets' => 0,
+            'in_progress_tickets' => 0,
+            'resolved_tickets' => 0,
+            'resolved_trend' => '0%',
+            'overdue_sla' => 0,
+            'overdue_trend' => 'Aman',
         ];
 
         $trendChart = [
             'categories' => ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
-            'series' => [10, 16, 23, 18, 28, 20, 33],
+            'series' => [0, 0, 0, 0, 0, 0, 0],
         ];
 
         $categoryDistribution = [
-            'labels' => ['Hardware', 'Software', 'Network', 'Account', 'Lainnya'],
-            'series' => [32, 28, 18, 12, 10],
-            'total' => 148,
+            'labels' => ['Hardware', 'Jaringan', 'Software & Aplikasi'],
+            'series' => [0, 0, 0],
+            'counts' => [0, 0, 0],
+            'total' => 0,
         ];
 
         $slaRate = [
-            'percentage' => 94,
+            'percentage' => 100,
             'target' => 90,
         ];
 
         $serviceTypeStats = [
-            'incident' => 92,
-            'service_request' => 56,
+            'incident' => 0,
+            'service_request' => 0,
         ];
 
-        $recentTickets = [
-            [
-                'ticket_number' => 'HD-0258',
-                'title' => 'Laptop tidak bisa nyala',
-                'category' => 'Hardware',
-                'priority' => 'Tinggi',
-                'status' => 'Open',
-            ],
-            [
-                'ticket_number' => 'HD-0257',
-                'title' => 'Request instalasi Adobe',
-                'category' => 'Software',
-                'priority' => 'Sedang',
-                'status' => 'Dalam Proses',
-            ],
-            [
-                'ticket_number' => 'HD-0256',
-                'title' => 'Akses VPN tidak terhubung',
-                'category' => 'Network',
-                'priority' => 'Sedang',
-                'status' => 'Dalam Proses',
-            ],
-            [
-                'ticket_number' => 'HD-0255',
-                'title' => 'Request akun email baru',
-                'category' => 'Account',
-                'priority' => 'Rendah',
-                'status' => 'Selesai',
-            ],
-        ];
+        $recentTickets = [];
 
-        // Attempt to fetch real database data if tables exist and populated
         try {
-            $totalCount = Ticket::count();
-            if ($totalCount > 0) {
-                $statistics['total_tickets'] = $totalCount;
-                $statistics['open_tickets'] = Ticket::where('status', 'open')->count();
-                $statistics['in_progress_tickets'] = Ticket::whereIn('status', ['in_progress', 'assigned'])->count();
-                $statistics['resolved_tickets'] = Ticket::whereIn('status', ['resolved', 'closed'])->count();
+            $baseQuery = Ticket::query();
+            if (! $canViewAllTickets && $user) {
+                $baseQuery->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id)
+                        ->orWhere('created_by', $user->id);
+                });
+            }
 
-                // Service types
-                $incidentCount = Ticket::where('ticket_type', 'incident')->count();
-                $requestCount = Ticket::where('ticket_type', 'service_request')->count();
-                if ($incidentCount > 0 || $requestCount > 0) {
-                    $serviceTypeStats['incident'] = $incidentCount;
-                    $serviceTypeStats['service_request'] = $requestCount;
+            // 1. Kartu KPI Utama
+            $totalCount = (clone $baseQuery)->count();
+            $openCount = (clone $baseQuery)->where('status', 'open')->count();
+            $inProgressCount = (clone $baseQuery)->whereIn('status', ['in_progress', 'pending', 'assigned'])->count();
+            $resolvedCount = (clone $baseQuery)->whereIn('status', ['resolved', 'closed'])->count();
+
+            // 2. Overdue SLA & Tingkat Kepatuhan SLA (Live dari ticket_sla_tracking)
+            $ticketIdsSubQuery = (clone $baseQuery)->select('id');
+
+            $slaQuery = TicketSlaTracking::query()->whereIn('ticket_id', $ticketIdsSubQuery);
+            $achievedSla = (clone $slaQuery)->whereIn('status', ['achieved', 'met'])->count();
+            $breachedSla = (clone $slaQuery)->where('status', 'breached')->count();
+            $runningOverdueSla = (clone $slaQuery)
+                ->where('status', 'running')
+                ->where('due_time', '<', now())
+                ->count();
+
+            $overdueSlaCount = $breachedSla + $runningOverdueSla;
+            $evaluatedSlaTotal = $achievedSla + $overdueSlaCount;
+            $slaPercentage = $evaluatedSlaTotal > 0
+                ? (int) round(($achievedSla / $evaluatedSlaTotal) * 100)
+                : 100;
+
+            $resolvedRatio = $totalCount > 0 ? round(($resolvedCount / $totalCount) * 100) : 0;
+
+            // Bandingkan jumlah tiket minggu ini vs minggu lalu untuk label tren
+            $thisWeekCount = (clone $baseQuery)->where('created_at', '>=', now()->subDays(7))->count();
+            $prevWeekCount = (clone $baseQuery)
+                ->whereBetween('created_at', [now()->subDays(14), now()->subDays(7)])
+                ->count();
+
+            if ($prevWeekCount > 0) {
+                $diffPct = round((($thisWeekCount - $prevWeekCount) / $prevWeekCount) * 100);
+                $trendText = ($diffPct >= 0 ? '+' : '') . $diffPct . '% vs minggu lalu';
+            } else {
+                $trendText = "{$thisWeekCount} tiket 7 hari terakhir";
+            }
+
+            $statistics = [
+                'total_tickets' => $totalCount,
+                'total_trend' => $trendText,
+                'open_tickets' => $openCount,
+                'in_progress_tickets' => $inProgressCount,
+                'resolved_tickets' => $resolvedCount,
+                'resolved_trend' => "{$resolvedRatio}% selesai",
+                'overdue_sla' => $overdueSlaCount,
+                'overdue_trend' => $overdueSlaCount > 0 ? 'Perlu perhatian' : 'Semua tepat waktu',
+            ];
+
+            $slaRate = [
+                'percentage' => $slaPercentage,
+                'target' => 90,
+            ];
+
+            // 3. Tren Tiket 7 Hari Terakhir (Live)
+            $dayLabels = [
+                Carbon::MONDAY => 'Sen',
+                Carbon::TUESDAY => 'Sel',
+                Carbon::WEDNESDAY => 'Rab',
+                Carbon::THURSDAY => 'Kam',
+                Carbon::FRIDAY => 'Jum',
+                Carbon::SATURDAY => 'Sab',
+                Carbon::SUNDAY => 'Min',
+            ];
+
+            $trendLabels = [];
+            $trendSeries = [];
+            for ($i = 6; $i >= 0; $i--) {
+                $date = now()->subDays($i);
+                $trendLabels[] = $dayLabels[$date->dayOfWeek] ?? $date->format('D');
+                $trendSeries[] = (clone $baseQuery)->whereDate('created_at', $date->toDateString())->count();
+            }
+            $trendChart = [
+                'categories' => $trendLabels,
+                'series' => $trendSeries,
+            ];
+
+            // 4. Distribusi Kategori Tiket (Live)
+            $categories = Category::query()->orderBy('name')->get(['id', 'name']);
+            if ($categories->isNotEmpty()) {
+                $distLabels = [];
+                $distCounts = [];
+                $distPercentages = [];
+
+                foreach ($categories as $cat) {
+                    $cnt = (clone $baseQuery)->where('category_id', $cat->id)->count();
+                    $distLabels[] = $cat->name;
+                    $distCounts[] = $cnt;
+                    $distPercentages[] = $totalCount > 0 ? (int) round(($cnt / $totalCount) * 100) : 0;
                 }
 
-                // Recent tickets
-                $latest = Ticket::with('category')->latest()->take(5)->get();
-                if ($latest->isNotEmpty()) {
-                    $recentTickets = $latest->map(function ($ticket) {
-                        return [
-                            'ticket_number' => $ticket->ticket_number,
-                            'title' => $ticket->title,
-                            'category' => $ticket->category?->name ?? 'Lainnya',
-                            'priority' => ucfirst($ticket->priority ?? 'Sedang'),
-                            'status' => match ($ticket->status) {
-                                'open' => 'Open',
-                                'in_progress', 'assigned' => 'Dalam Proses',
-                                'resolved', 'closed' => 'Selesai',
-                                default => ucfirst($ticket->status),
-                            },
-                        ];
-                    })->toArray();
-                }
+                $categoryDistribution = [
+                    'labels' => $distLabels,
+                    'series' => $distPercentages,
+                    'counts' => $distCounts,
+                    'total' => $totalCount,
+                ];
+            }
+
+            // 5. Jenis Layanan (Incident vs Service Request)
+            $serviceTypeStats = [
+                'incident' => (clone $baseQuery)->where('ticket_type', 'incident')->count(),
+                'service_request' => (clone $baseQuery)->where('ticket_type', 'service_request')->count(),
+            ];
+
+            // 6. Daftar Tiket Terbaru
+            $latest = (clone $baseQuery)->with('category')->latest()->take(5)->get();
+            if ($latest->isNotEmpty()) {
+                $recentTickets = $latest->map(function ($ticket) {
+                    return [
+                        'ticket_number' => $ticket->ticket_number,
+                        'title' => $ticket->title,
+                        'category' => $ticket->category?->name ?? 'Lainnya',
+                        'priority' => ucfirst($ticket->priority ?? 'Sedang'),
+                        'status' => match ($ticket->status) {
+                            'open' => 'Open',
+                            'in_progress', 'assigned' => 'Dalam Proses',
+                            'pending' => 'Pending',
+                            'resolved', 'closed' => 'Selesai',
+                            default => ucfirst($ticket->status),
+                        },
+                    ];
+                })->toArray();
             }
         } catch (\Throwable $e) {
-            // Silently fall back to default mockup data
+            // Biarkan default kosong jika database belum termigrasi
         }
 
         $pageSettings = DashboardPage::index();

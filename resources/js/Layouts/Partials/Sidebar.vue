@@ -129,11 +129,15 @@ const hasAccessManagement = computed(() => {
 });
 
 const hasTicketManagement = computed(() => {
-    return hasPermission("tickets.view");
+    return hasPermission("tickets.view") || hasPermission("sla-policies.view");
 });
 
 const hasAssetManagement = computed(() => {
-    return hasPermission("assets.view");
+    return (
+        hasPermission("assets.view") ||
+        hasPermission("maintenances.view") ||
+        hasPermission("procurements.view")
+    );
 });
 
 const hasMasterData = computed(() => {
@@ -244,6 +248,7 @@ watch(
 
                 <!-- Semua Tiket -->
                 <NavLink
+                    v-if="hasPermission('tickets.view')"
                     title="Tiket Layanan"
                     :url="route('tickets.index')"
                     :active="url.startsWith('/tickets')"
@@ -253,6 +258,7 @@ watch(
 
                 <!-- Kebijakan SLA IT -->
                 <NavLink
+                    v-if="hasPermission('sla-policies.view')"
                     title="Kebijakan SLA"
                     :url="route('sla-policies.index')"
                     :active="url.startsWith('/sla-policies')"
@@ -272,6 +278,7 @@ watch(
 
                 <!-- Daftar Aset IT -->
                 <NavLink
+                    v-if="hasPermission('assets.view')"
                     title="Daftar Aset IT"
                     :url="route('assets.index')"
                     :active="url.startsWith('/assets')"
@@ -281,6 +288,7 @@ watch(
 
                 <!-- Peminjaman & Alokasi Aset -->
                 <NavLink
+                    v-if="hasPermission('assets.view')"
                     title="Alokasi & Peminjaman"
                     :url="route('asset-assignments.index')"
                     :active="url.startsWith('/asset-assignments')"
@@ -290,6 +298,7 @@ watch(
 
                 <!-- Log Pemeliharaan / Maintenance -->
                 <NavLink
+                    v-if="hasPermission('maintenances.view')"
                     title="Pemeliharaan & Servis"
                     :url="route('asset-maintenances.index')"
                     :active="url.startsWith('/asset-maintenances')"
@@ -299,6 +308,7 @@ watch(
 
                 <!-- Pengadaan & Persetujuan (Procurement & Approval) -->
                 <NavLink
+                    v-if="hasPermission('procurements.view')"
                     title="Pengadaan & Approval"
                     :url="route('procurement-requests.index')"
                     :active="url.startsWith('/procurement-requests')"

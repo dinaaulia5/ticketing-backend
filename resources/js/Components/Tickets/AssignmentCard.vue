@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { Card, CardContent, CardHeader, CardTitle } from "@/Components/ui/card";
 import { Button } from "@/Components/ui/button";
 import { IconUsers, IconUserPlus } from "@tabler/icons-vue";
+import { can } from "@/lib/permissions";
 
 const props = defineProps({
     assignments: {
@@ -53,6 +54,7 @@ const getInitials = (name) => {
                 </CardTitle>
 
                 <Button
+                    v-if="can('tickets.assign')"
                     type="button"
                     variant="ghost"
                     size="sm"

@@ -17,8 +17,12 @@ use App\Models\Ticket\TicketHistory;
 use App\Models\Ticket\TicketSlaTracking;
 use App\Services\Notification\TicketNotificationService;
 use App\Services\Ticket\TicketAttachmentService;
+use App\Services\Ticket\TicketAutoAssignmentService;
+use App\Services\Ticket\TicketCategoryClassifierService;
 use App\Supports\Pages\Ticket\TicketPage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
@@ -28,7 +32,16 @@ class TicketController extends Controller
 {
     public function index(): Response
     {
+        $user = Auth::user();
+        $canViewAll = $user && ($user->hasRole(['Super Admin', 'super-admin']) || $user->can('tickets.view-all'));
+
         $query = Ticket::query();
+        if (! $canViewAll && $user) {
+            $query->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere('created_by', $user->id);
+            });
+        }
 
         // Data Statistik
         $statistics = [
@@ -49,7 +62,6 @@ class TicketController extends Controller
             ->get();
 
         // Aset yang dipegang oleh user yang login (Personal Assets)
-        $user = Auth::user();
         $userAssets = [];
         if ($user && $user->employee_id) {
             $userAssets = AssetAssignment::query()
@@ -69,7 +81,12 @@ class TicketController extends Controller
             ->limit(100)
             ->get();
 
-        $tickets = Ticket::query()
+        $allowedSortFields = ['edf', 'ticket_number', 'title', 'type', 'priority', 'status', 'created_at'];
+        $requestedField = (string) request()->input('field', 'edf');
+        $field = in_array($requestedField, $allowedSortFields, true) ? $requestedField : 'edf';
+        $direction = strtolower((string) request()->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        $ticketsQuery = (clone $query)
             ->with([
                 'user',
                 'creator',
@@ -79,8 +96,18 @@ class TicketController extends Controller
                 'slaTracking.policy',
                 'assets',
             ])
-            ->filter(request()->only(['search']))
-            ->sorting(request()->only(['field', 'direction']))
+            ->filter(request()->only(['search']));
+
+        if ($field === 'edf') {
+            $ticketsQuery->orderByEdf($direction);
+        } else {
+            $ticketsQuery->sorting([
+                'field' => $field,
+                'direction' => $direction,
+            ]);
+        }
+
+        $tickets = $ticketsQuery
             ->paginate(request()->load ?? 10)
             ->withQueryString();
 
@@ -106,6 +133,8 @@ class TicketController extends Controller
                 'page' => request()->page ?? 1,
                 'search' => request()->search ?? '',
                 'load' => request()->load ?? 10,
+                'field' => $field,
+                'direction' => $direction,
             ],
 
             'items' => fn() => TicketPage::breadcrumbs(),
@@ -114,6 +143,13 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket): Response
     {
+        $user = Auth::user();
+        $canViewAll = $user && ($user->hasRole(['Super Admin', 'super-admin']) || $user->can('tickets.view-all'));
+
+        if (! $canViewAll && $user && $ticket->user_id !== $user->id && $ticket->created_by !== $user->id) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses tiket ini.');
+        }
+
         $ticket->load([
             'user.employee',
             'creator.employee',
@@ -156,7 +192,12 @@ class TicketController extends Controller
         ]);
     }
 
-    public function store(TicketRequest $request, TicketAttachmentService $attachmentService, TicketNotificationService $notificationService): RedirectResponse
+    public function store(
+        TicketRequest $request,
+        TicketAttachmentService $attachmentService,
+        TicketNotificationService $notificationService,
+        TicketAutoAssignmentService $autoAssignmentService
+    ): RedirectResponse
     {
         $uploadedFiles = [];
         $createdTicket = null;
@@ -261,8 +302,12 @@ class TicketController extends Controller
                 }
             });
 
-            // Kirim Notifikasi (Email & WhatsApp) ke Pemohon
+            // Auto-Assignment Teknisi & Notifikasi
             if ($createdTicket) {
+                // 1. Jalankan algoritma Least-Loaded untuk menugaskan teknisi secara otomatis
+                $autoAssignmentService->assignAutomatically($createdTicket, Auth::id());
+
+                // 2. Kirim notifikasi pembuatan tiket ke pemohon
                 $createdTicket->load(['creator.employee', 'slaTracking']);
                 $notificationService->notifyCreated($createdTicket);
             }
@@ -397,7 +442,7 @@ class TicketController extends Controller
 
                 // Jika saat selesai statusnya masih paused, hitung durasi jedanya
                 if ($slaTracking->status === 'paused' && $slaTracking->paused_at) {
-                    $additionalPausedSeconds = $now->diffInSeconds($slaTracking->paused_at);
+                    $additionalPausedSeconds = max(0, (int) $slaTracking->paused_at->diffInSeconds($now, false));
                     if ($finalDueTime) {
                         $finalDueTime = $finalDueTime->copy()->addSeconds($additionalPausedSeconds);
                     }
@@ -425,7 +470,7 @@ class TicketController extends Controller
                 // KASUS C: Tiket Kembali Dikerjakan (In Progress / Open) dari kondisi Pending
                 // Timer SLA di-RESUME dan batas waktu (due_time) diperpanjang sejumlah durasi jeda
                 if ($slaTracking->status === 'paused') {
-                    $pausedSeconds = $slaTracking->paused_at ? $now->diffInSeconds($slaTracking->paused_at) : 0;
+                    $pausedSeconds = $slaTracking->paused_at ? max(0, (int) $slaTracking->paused_at->diffInSeconds($now, false)) : 0;
                     $newDueTime = $slaTracking->due_time
                         ? $slaTracking->due_time->copy()->addSeconds($pausedSeconds)
                         : null;
@@ -435,6 +480,7 @@ class TicketController extends Controller
                         'due_time' => $newDueTime,
                         'paused_at' => null,
                         'total_paused_seconds' => ($slaTracking->total_paused_seconds ?? 0) + $pausedSeconds,
+                        'near_breach_notified_at' => null,
                     ]);
                 }
             }
@@ -519,5 +565,23 @@ class TicketController extends Controller
         flashMessage('Teknisi berhasil ditugaskan.');
 
         return back();
+    }
+
+    /**
+     * Prediksi kategori tiket secara otomatis menggunakan TF-IDF + Random Forest.
+     */
+    public function predictCategory(Request $request, TicketCategoryClassifierService $classifier): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $prediction = $classifier->predict(
+            $validated['title'],
+            $validated['description'] ?? null
+        );
+
+        return response()->json($prediction);
     }
 }

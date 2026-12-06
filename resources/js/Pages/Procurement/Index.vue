@@ -47,6 +47,7 @@ import {
 } from "@tabler/icons-vue";
 
 import { deleteAction } from "@/lib/utils";
+import { can } from "@/lib/permissions";
 import CreateModal from "./Create.vue";
 import ApprovalModal from "./ApprovalModal.vue";
 import DetailModal from "./DetailModal.vue";
@@ -237,6 +238,7 @@ const getPercentage = (value) => {
 
                     <!-- Tombol Tambah Permintaan (Variant Cyan Size XL seperti Tambah Aset) -->
                     <Button
+                        v-if="can('procurements.create')"
                         variant="cyan"
                         size="xl"
                         @click="openCreateModal()"
@@ -428,9 +430,9 @@ const getPercentage = (value) => {
                                 <!-- Aksi (DropdownMenu persis seperti di AssetTab) -->
                                 <TableCell>
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <!-- Quick Action: Verifikasi jika pending -->
+                                        <!-- Quick Action: Verifikasi jika pending dan punya izin approve -->
                                         <Button
-                                            v-if="item.status === 'pending'"
+                                            v-if="item.status === 'pending' && can('procurements.approve')"
                                             variant="outline"
                                             size="sm"
                                             class="h-8 px-2.5 text-xs font-semibold text-cyan-700 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-300 dark:border-cyan-800 hover:bg-cyan-100 dark:hover:bg-cyan-900/50"
@@ -466,7 +468,7 @@ const getPercentage = (value) => {
 
                                                 <!-- Verifikasi (Approval) -->
                                                 <DropdownMenuItem
-                                                    v-if="item.status === 'pending'"
+                                                    v-if="item.status === 'pending' && can('procurements.approve')"
                                                     @select="openApprovalModal(item)"
                                                     class="cursor-pointer"
                                                 >
@@ -476,7 +478,7 @@ const getPercentage = (value) => {
 
                                                 <!-- Edit -->
                                                 <DropdownMenuItem
-                                                    v-if="item.status === 'pending'"
+                                                    v-if="item.status === 'pending' && can('procurements.update')"
                                                     @select="openCreateModal(item)"
                                                     class="cursor-pointer"
                                                 >
@@ -484,11 +486,11 @@ const getPercentage = (value) => {
                                                     Edit
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuSeparator v-if="item.status === 'pending'" />
+                                                <DropdownMenuSeparator v-if="item.status === 'pending' && can('procurements.delete')" />
 
                                                 <!-- Hapus -->
                                                 <AlertAction
-                                                    v-if="item.status === 'pending'"
+                                                    v-if="item.status === 'pending' && can('procurements.delete')"
                                                     :action="() => deleteAction(route('procurement-requests.destroy', item.id))"
                                                 >
                                                     <button

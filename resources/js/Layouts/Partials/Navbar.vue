@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
+import { computed, ref, watch } from "vue";
+import { Link, router, usePage } from "@inertiajs/vue3";
 import {
     IconLayoutSidebarLeftCollapse,
     IconLayoutSidebarLeftExpand,
@@ -74,74 +74,92 @@ const userRole = computed(() => {
 });
 
 // ============================
-// Data Notifikasi Contoh (Realistis Helpdesk)
+// Notifikasi Live (Database via Inertia Props)
 // ============================
 const notifOpen = ref(false);
+const notifications = ref([]);
+const unreadCount = ref(0);
 
-const notifications = ref([
-    {
-        id: 1,
-        type: "ticket",
-        badge: "Tiket Baru",
-        badgeClass: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300",
-        icon: IconTicket,
-        iconColor: "text-cyan-500",
-        title: "Printer Epson L3210 Macet & Error",
-        desc: "Tiket #TCK-2026-001 dari Unit Pelayanan Poli Gigi",
-        time: "5 menit lalu",
-        read: false,
-    },
-    {
-        id: 2,
-        type: "warning",
-        badge: "Peringatan SLA",
-        badgeClass: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
-        icon: IconAlertTriangle,
-        iconColor: "text-amber-500",
-        title: "Sisa Waktu Respon Tersisa 15 Menit",
-        desc: "Tiket #TCK-2026-003 Jaringan Switch Ruang Server",
-        time: "25 menit lalu",
-        read: false,
-    },
-    {
-        id: 3,
-        type: "success",
-        badge: "Terselesaikan",
-        badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
-        icon: IconCircleCheck,
-        iconColor: "text-emerald-500",
-        title: "Perbaikan SIMRS Selesai",
-        desc: "Tiket #TCK-2026-002 telah diselesaikan oleh Teknisi",
-        time: "1 jam lalu",
-        read: false,
-    },
-    {
-        id: 4,
-        type: "info",
-        badge: "Penugasan",
-        badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
-        icon: IconInfoCircle,
-        iconColor: "text-blue-500",
-        title: "Anda Ditugaskan pada Tiket Baru",
-        desc: "Tiket #TCK-2026-004 Laptop ThinkPad E14 Lemot",
-        time: "3 jam lalu",
-        read: true,
-    },
-]);
+const styleByType = (type) => {
+    switch (type) {
+        case "ticket":
+            return {
+                badgeClass: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300",
+                icon: IconTicket,
+                iconColor: "text-cyan-500",
+            };
+        case "warning":
+            return {
+                badgeClass: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+                icon: IconAlertTriangle,
+                iconColor: "text-amber-500",
+            };
+        case "danger":
+            return {
+                badgeClass: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+                icon: IconAlertTriangle,
+                iconColor: "text-rose-500",
+            };
+        case "success":
+            return {
+                badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+                icon: IconCircleCheck,
+                iconColor: "text-emerald-500",
+            };
+        default:
+            return {
+                badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+                icon: IconInfoCircle,
+                iconColor: "text-blue-500",
+            };
+    }
+};
 
-const unreadCount = computed(
-    () => notifications.value.filter((n) => !n.read).length,
+watch(
+    () => page.props.notifications,
+    (incoming) => {
+        const items = incoming?.items ?? [];
+        notifications.value = items.map((item) => ({
+            ...item,
+            ...styleByType(item.type),
+        }));
+        unreadCount.value = incoming?.unread_count ?? items.filter((n) => !n.read).length;
+    },
+    { immediate: true, deep: true },
 );
 
-const markAllRead = () => {
+const markAllRead = async () => {
     notifications.value.forEach((n) => {
         n.read = true;
     });
+    unreadCount.value = 0;
+
+    try {
+        await window.axios.post(route("notifications.read-all"));
+    } catch {
+        // Abaikan jika gagal sinkronisasi jaringan sementara
+    }
 };
 
-const markAsRead = (id) => {
-    const item = notifications.value.find((n) => n.id === id);
-    if (item) item.read = true;
+const handleNotifClick = async (notif) => {
+    if (!notif.read) {
+        notif.read = true;
+        unreadCount.value = Math.max(0, unreadCount.value - 1);
+
+        try {
+            const res = await window.axios.patch(route("notifications.read", notif.id));
+            if (typeof res.data?.unread_count === "number") {
+                unreadCount.value = res.data.unread_count;
+            }
+        } catch {
+            // Abaikan error jaringan sementara
+        }
+    }
+
+    if (notif.url) {
+        notifOpen.value = false;
+        router.visit(notif.url);
+    }
 };
 
 // ============================
@@ -249,13 +267,21 @@ const logout = () => {
                         <!-- Daftar Notifikasi -->
                         <div class="max-h-80 overflow-y-auto divide-y divide-border/50">
                             <div
+                                v-if="notifications.length === 0"
+                                class="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground"
+                            >
+                                <IconBell class="size-8 opacity-30" />
+                                <p class="text-xs">Belum ada notifikasi terbaru</p>
+                            </div>
+
+                            <div
                                 v-for="notif in notifications"
                                 :key="notif.id"
                                 class="flex cursor-pointer items-start gap-3 p-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-muted/50"
                                 :class="{
                                     'bg-cyan-50/40 dark:bg-cyan-950/20': !notif.read,
                                 }"
-                                @click="markAsRead(notif.id)"
+                                @click="handleNotifClick(notif)"
                             >
                                 <!-- Icon Status -->
                                 <div
@@ -309,12 +335,13 @@ const logout = () => {
 
                         <!-- Footer Notifikasi -->
                         <div
+                            v-if="notifications.length > 0"
                             class="border-t border-border/70 p-2 text-center bg-slate-50/40 dark:bg-muted/20"
                         >
                             <span
                                 class="text-xs text-muted-foreground"
                             >
-                                Menampilkan 4 notifikasi terbaru
+                                Menampilkan {{ notifications.length }} notifikasi terbaru
                             </span>
                         </div>
                     </DropdownMenuContent>
@@ -403,27 +430,27 @@ const logout = () => {
 
                         <DropdownMenuGroup>
                             <DropdownMenuItem as-child>
-                                <button
-                                    type="button"
+                                <Link
+                                    :href="route('profile.edit')"
                                     class="flex w-full cursor-pointer items-center gap-2"
                                 >
                                     <IconUser
                                         class="size-4 text-muted-foreground"
                                     />
                                     <span>Profil Saya</span>
-                                </button>
+                                </Link>
                             </DropdownMenuItem>
 
                             <DropdownMenuItem as-child>
-                                <button
-                                    type="button"
+                                <Link
+                                    :href="route('profile.edit')"
                                     class="flex w-full cursor-pointer items-center gap-2"
                                 >
                                     <IconSettings
                                         class="size-4 text-muted-foreground"
                                     />
-                                    <span>Pengaturan</span>
-                                </button>
+                                    <span>Pengaturan Akun</span>
+                                </Link>
                             </DropdownMenuItem>
                         </DropdownMenuGroup>
 

@@ -10,6 +10,8 @@ use App\Http\Resources\Procurement\ProcurementRequestResource;
 use App\Models\Procurement\Approval;
 use App\Models\Procurement\ProcurementRequest;
 use App\Models\Ticket\Ticket;
+use App\Models\User;
+use App\Services\Notification\TicketNotificationService;
 use App\Supports\Pages\Procurement\ProcurementPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -69,11 +71,12 @@ class ProcurementRequestController extends Controller
         ]);
     }
 
-    public function store(ProcurementRequestFormRequest $request): RedirectResponse
+    public function store(ProcurementRequestFormRequest $request, TicketNotificationService $notificationService): RedirectResponse
     {
         try {
-            DB::transaction(function () use ($request) {
-                ProcurementRequest::create([
+            $created = null;
+            DB::transaction(function () use ($request, &$created) {
+                $created = ProcurementRequest::create([
                     'ticket_id' => $request->ticket_id ?: null,
                     'title' => $request->title,
                     'description' => $request->description,
@@ -81,6 +84,25 @@ class ProcurementRequestController extends Controller
                     'requested_by' => auth()->id(),
                 ]);
             });
+
+            if ($created) {
+                $requester = auth()->user();
+                $url = route('procurement-requests.index', [], false);
+                User::query()
+                    ->whereHas('roles', fn($q) => $q->whereIn('name', ['Tim Pengadaan', 'Super Admin', 'super-admin']))
+                    ->where('id', '!=', auth()->id())
+                    ->get()
+                    ->each(function (User $approver) use ($notificationService, $created, $requester, $url) {
+                        $notificationService->sendInApp(
+                            $approver,
+                            'warning',
+                            'Pengadaan Baru',
+                            "Pengajuan #{$created->request_number}",
+                            "{$created->title} · oleh " . ($requester?->name ?? 'IT'),
+                            $url
+                        );
+                    });
+            }
 
             flashMessage('Permintaan pengadaan berhasil diajukan.', 'success');
 
@@ -121,10 +143,11 @@ class ProcurementRequestController extends Controller
     /**
      * Store approval decision (Approved / Rejected) from Manager / Approver.
      */
-    public function approve(ApprovalFormRequest $request, string $id): RedirectResponse
+    public function approve(ApprovalFormRequest $request, string $id, TicketNotificationService $notificationService): RedirectResponse
     {
         try {
-            DB::transaction(function () use ($request, $id) {
+            $procurement = null;
+            DB::transaction(function () use ($request, $id, &$procurement) {
                 $procurement = ProcurementRequest::query()->lockForUpdate()->findOrFail($id);
 
                 Approval::create([
@@ -140,6 +163,18 @@ class ProcurementRequestController extends Controller
                     'status' => $request->status,
                 ]);
             });
+
+            if ($procurement && $procurement->requestedBy && $procurement->requestedBy->id !== auth()->id()) {
+                $isApproved = $request->status === 'approved';
+                $notificationService->sendInApp(
+                    $procurement->requestedBy,
+                    $isApproved ? 'success' : 'warning',
+                    $isApproved ? 'Disetujui' : 'Ditolak',
+                    "Pengadaan #{$procurement->request_number} " . ($isApproved ? 'Disetujui' : 'Ditolak'),
+                    $request->note ? "{$procurement->title} · \"{$request->note}\"" : $procurement->title,
+                    route('procurement-requests.index', [], false)
+                );
+            }
 
             $label = $request->status === 'approved' ? 'disetujui' : 'ditolak';
 

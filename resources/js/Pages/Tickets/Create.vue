@@ -27,6 +27,8 @@ import {
     IconCalendar,
     IconCategory,
     IconFileText,
+    IconSparkles,
+    IconRefresh,
 } from "@tabler/icons-vue";
 
 import {
@@ -180,6 +182,25 @@ const removeAttachment = (index) => {
 
 /*
 |--------------------------------------------------------------------------
+| State Prediksi Kategori Otomatis (TF-IDF + Random Forest)
+|--------------------------------------------------------------------------
+*/
+const isPredicting = ref(false);
+const aiPrediction = ref(null);
+const aiError = ref("");
+const categoryManuallyEdited = ref(false);
+let predictTimer = null;
+
+const categoryLabelMap = {
+    "CAT-HW": "Hardware",
+    "CAT-NET": "Jaringan",
+    "CAT-SOFT": "Software & Aplikasi",
+};
+
+const formatCategoryLabel = (code) => categoryLabelMap[code] || code;
+
+/*
+|--------------------------------------------------------------------------
 | Watchers
 |--------------------------------------------------------------------------
 */
@@ -223,11 +244,88 @@ watch(
             form.attachments = [];
         }
 
+        // Reset state prediksi kategori AI setiap modal dibuka/tutup
+        aiPrediction.value = null;
+        aiError.value = "";
+        isPredicting.value = false;
+        categoryManuallyEdited.value = false;
+        if (predictTimer) {
+            clearTimeout(predictTimer);
+            predictTimer = null;
+        }
+
         if (fileInput.value) {
             fileInput.value.value = "";
         }
     },
     { immediate: true },
+);
+
+const predictCategory = async (force = false) => {
+    const titleText = (form.title || "").trim();
+    const descText = (form.description || form.justification || "").trim();
+    const combinedLength = (titleText + " " + descText).trim().length;
+
+    if (combinedLength < 5) {
+        if (force) {
+            aiError.value = "Isi judul atau deskripsi keluhan minimal 5 karakter terlebih dahulu.";
+        }
+        return;
+    }
+
+    isPredicting.value = true;
+    aiError.value = "";
+
+    try {
+        const response = await window.axios.post(route("tickets.predict-category"), {
+            title: titleText || descText.substring(0, 150),
+            description: descText,
+        });
+
+        const data = response.data;
+        if (data?.success && data?.category_id) {
+            aiPrediction.value = data;
+            if (force || !categoryManuallyEdited.value) {
+                form.category_id = data.category_id;
+                if (force) {
+                    categoryManuallyEdited.value = false;
+                }
+            }
+        } else {
+            aiPrediction.value = null;
+            if (force) {
+                aiError.value = data?.message || "Kategori belum dapat diprediksi dari teks tersebut.";
+            }
+        }
+    } catch (error) {
+        if (force) {
+            aiError.value = "Gagal menghubungi layanan klasifikasi kategori.";
+        }
+    } finally {
+        isPredicting.value = false;
+    }
+};
+
+watch(
+    [() => form.title, () => form.description, () => form.justification],
+    () => {
+        if (!props.open || props.mode !== "create" || categoryManuallyEdited.value) {
+            return;
+        }
+
+        if (predictTimer) {
+            clearTimeout(predictTimer);
+        }
+
+        const combined = `${form.title || ""} ${form.description || ""} ${form.justification || ""}`.trim();
+        if (combined.length < 8) {
+            return;
+        }
+
+        predictTimer = setTimeout(() => {
+            predictCategory(false);
+        }, 850);
+    },
 );
 
 watch(
@@ -603,66 +701,184 @@ const submit = () => {
                     <InputError :message="form.errors.asset_id" />
                 </div>
 
-                <!-- 4. Kategori & Subsystem IT -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Kategori -->
-                    <div class="space-y-1.5">
-                        <Label for="category_id" class="text-xs font-semibold">
-                            Kategori Layanan <span class="text-destructive">*</span>
+                <!-- 4. Judul Tiket -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <Label for="title" class="text-xs font-semibold">
+                            Judul Tiket <span class="text-destructive">*</span>
                         </Label>
-
-                        <select
-                            id="category_id"
-                            v-model="form.category_id"
-                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
-                        >
-                            <option value="" disabled>Pilih Kategori Layanan IT</option>
-                            <option
-                                v-for="category in categories"
-                                :key="category.id"
-                                :value="category.id"
-                            >
-                                {{ category.name }}
-                            </option>
-                        </select>
-                        <InputError :message="form.errors.category_id" />
+                        <span class="text-[11px] text-muted-foreground">
+                            {{ form.title.length }}/150 karakter
+                        </span>
                     </div>
 
-                    <!-- Subsystem -->
-                    <div class="space-y-1.5">
-                        <Label for="subsystem_id" class="text-xs font-semibold">
-                            Subsystem / Modul (Opsional)
-                        </Label>
+                    <Input
+                        id="title"
+                        v-model="form.title"
+                        placeholder="Contoh: Printer Epson L3210 macet atau Wi-Fi sering putus"
+                        maxlength="150"
+                        class="h-10 text-sm"
+                    />
+                    <InputError :message="form.errors.title" />
+                </div>
 
-                        <select
-                            id="subsystem_id"
-                            v-model="form.subsystem_id"
-                            :disabled="!form.category_id || subsystems.length === 0"
-                            class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+                <!-- 5. Deskripsi / Detail Masalah -->
+                <div class="space-y-1.5">
+                    <Label for="description" class="text-xs font-semibold">
+                        {{ form.ticket_type === "incident" ? "Deskripsi Kendala & Kronologi" : "Catatan / Spesifikasi Tambahan (Opsional)" }}
+                        <span v-if="form.ticket_type === 'incident'" class="text-destructive">*</span>
+                    </Label>
+
+                    <Textarea
+                        id="description"
+                        v-model="form.description"
+                        :placeholder="
+                            form.ticket_type === 'incident'
+                                ? 'Jelaskan kronologi kejadian, sejak kapan masalah muncul, pesan error yang tampil, dan langkah yang sudah dicoba...'
+                                : 'Tuliskan spesifikasi detail tambahan atau catatan penting bagi tim IT (opsional)...'
+                        "
+                        rows="4"
+                        class="text-sm resize-none"
+                    />
+                    <InputError :message="form.errors.description" />
+                </div>
+
+                <!-- 6. Kategori & Subsystem IT (Dengan Auto-Klasifikasi TF-IDF + Random Forest) -->
+                <div class="space-y-3 p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <IconSparkles class="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                            <span class="text-xs font-semibold text-foreground">
+                                Klasifikasi Kategori Otomatis (TF-IDF &amp; Random Forest)
+                            </span>
+                        </div>
+
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            :disabled="isPredicting"
+                            @click="predictCategory(true)"
+                            class="h-7 px-2.5 text-[11px] font-medium border-cyan-500/30 text-cyan-700 hover:bg-cyan-500/10 dark:text-cyan-300"
                         >
-                            <option value="">
-                                {{
-                                    !form.category_id
-                                        ? "Pilih kategori terlebih dahulu"
-                                        : subsystems.length === 0
-                                          ? "Tidak ada pilihan subsystem"
-                                          : "Pilih Subsystem Layanan"
-                                }}
-                            </option>
+                            <IconRefresh
+                                class="h-3.5 w-3.5 mr-1"
+                                :class="{ 'animate-spin': isPredicting }"
+                            />
+                            {{ isPredicting ? "Menganalisis..." : "Deteksi Kategori AI" }}
+                        </Button>
+                    </div>
 
-                            <option
-                                v-for="subsystem in subsystems"
-                                :key="subsystem.id"
-                                :value="subsystem.id"
+                    <!-- Status Loading / Hasil Prediksi / Error -->
+                    <div
+                        v-if="isPredicting"
+                        class="flex items-center gap-2 rounded-lg border border-cyan-500/20 bg-background/80 px-3 py-2 text-xs text-muted-foreground"
+                    >
+                        <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-cyan-500 border-t-transparent shrink-0" />
+                        <span>Menganalisis teks keluhan dengan model TF-IDF &amp; Random Forest...</span>
+                    </div>
+
+                    <div
+                        v-else-if="aiPrediction"
+                        class="rounded-lg border border-cyan-500/30 bg-background/90 px-3 py-2.5 text-xs space-y-2"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20 font-semibold text-[11px]">
+                                    Rekomendasi: {{ aiPrediction.category_name }}
+                                </span>
+                                <span class="text-muted-foreground">
+                                    Keyakinan: <strong class="text-foreground">{{ Math.round((aiPrediction.confidence || 0) * 100) }}%</strong>
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-muted-foreground">
+                                Anda tetap dapat mengubah pilihan secara manual
+                            </span>
+                        </div>
+
+                        <div
+                            v-if="aiPrediction.probabilities"
+                            class="flex flex-wrap items-center gap-2 pt-0.5"
+                        >
+                            <span
+                                v-for="(score, code) in aiPrediction.probabilities"
+                                :key="code"
+                                class="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
                             >
-                                {{ subsystem.name }}
-                            </option>
-                        </select>
-                        <InputError :message="form.errors.subsystem_id" />
+                                <span>{{ formatCategoryLabel(code) }}:</span>
+                                <strong class="text-foreground">{{ Math.round(score * 100) }}%</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div
+                        v-else-if="aiError"
+                        class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+                    >
+                        {{ aiError }}
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Kategori -->
+                        <div class="space-y-1.5">
+                            <Label for="category_id" class="text-xs font-semibold">
+                                Kategori Layanan <span class="text-destructive">*</span>
+                            </Label>
+
+                            <select
+                                id="category_id"
+                                v-model="form.category_id"
+                                @change="categoryManuallyEdited = true"
+                                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                            >
+                                <option value="" disabled>Pilih Kategori Layanan IT</option>
+                                <option
+                                    v-for="category in categories"
+                                    :key="category.id"
+                                    :value="category.id"
+                                >
+                                    {{ category.name }}
+                                </option>
+                            </select>
+                            <InputError :message="form.errors.category_id" />
+                        </div>
+
+                        <!-- Subsystem -->
+                        <div class="space-y-1.5">
+                            <Label for="subsystem_id" class="text-xs font-semibold">
+                                Subsystem / Modul (Opsional)
+                            </Label>
+
+                            <select
+                                id="subsystem_id"
+                                v-model="form.subsystem_id"
+                                :disabled="!form.category_id || subsystems.length === 0"
+                                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <option value="">
+                                    {{
+                                        !form.category_id
+                                            ? "Pilih kategori terlebih dahulu"
+                                            : subsystems.length === 0
+                                              ? "Tidak ada pilihan subsystem"
+                                              : "Pilih Subsystem Layanan"
+                                    }}
+                                </option>
+
+                                <option
+                                    v-for="subsystem in subsystems"
+                                    :key="subsystem.id"
+                                    :value="subsystem.id"
+                                >
+                                    {{ subsystem.name }}
+                                </option>
+                            </select>
+                            <InputError :message="form.errors.subsystem_id" />
+                        </div>
                     </div>
                 </div>
 
-                <!-- 5. Tingkat Urgensi, Dampak, & Estimasi SLA -->
+                <!-- 7. Tingkat Urgensi, Dampak, & Estimasi SLA -->
                 <div class="space-y-3 p-4 rounded-xl border border-border/80 bg-muted/20">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <!-- Urgensi -->
@@ -717,48 +933,6 @@ const submit = () => {
                             <span>Selesai: <strong class="text-foreground">{{ estimatedSla.resolutionTime }}</strong></span>
                         </div>
                     </div>
-                </div>
-
-                <!-- 6. Judul Tiket -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <Label for="title" class="text-xs font-semibold">
-                            Judul Tiket <span class="text-destructive">*</span>
-                        </Label>
-                        <span class="text-[11px] text-muted-foreground">
-                            {{ form.title.length }}/150 karakter
-                        </span>
-                    </div>
-
-                    <Input
-                        id="title"
-                        v-model="form.title"
-                        placeholder="Contoh: Laptop mati total dan tidak bisa menyala setelah update"
-                        maxlength="150"
-                        class="h-10 text-sm"
-                    />
-                    <InputError :message="form.errors.title" />
-                </div>
-
-                <!-- 7. Deskripsi / Detail Masalah -->
-                <div class="space-y-1.5">
-                    <Label for="description" class="text-xs font-semibold">
-                        {{ form.ticket_type === "incident" ? "Deskripsi Kendala & Kronologi" : "Catatan / Spesifikasi Tambahan (Opsional)" }}
-                        <span v-if="form.ticket_type === 'incident'" class="text-destructive">*</span>
-                    </Label>
-
-                    <Textarea
-                        id="description"
-                        v-model="form.description"
-                        :placeholder="
-                            form.ticket_type === 'incident'
-                                ? 'Jelaskan kronologi kejadian, sejak kapan masalah muncul, pesan error yang tampil, dan langkah yang sudah dicoba...'
-                                : 'Tuliskan spesifikasi detail tambahan atau catatan penting bagi tim IT (opsional)...'
-                        "
-                        rows="4"
-                        class="text-sm resize-none"
-                    />
-                    <InputError :message="form.errors.description" />
                 </div>
 
                 <!-- 8. Lampiran Bukti / Dokumen Pendukung -->

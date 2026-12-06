@@ -1,0 +1,15 @@
+{
+  "total_samples": 150,
+  "train_samples": 120,
+  "test_samples": 30,
+  "accuracy": 0.9333,
+  "cv_5fold_mean_accuracy": 0.92,
+  "cv_5fold_std": 0.04,
+  "n_estimators": 200,
+  "vocab_size": 1292,
+  "categories": {
+    "CAT-HW": "Hardware",
+    "CAT-NET": "Jaringan",
+    "CAT-SOFT": "Software & Aplikasi"
+  }
+}

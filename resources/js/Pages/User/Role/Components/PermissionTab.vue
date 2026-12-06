@@ -59,6 +59,7 @@ const getModule = (name) => {
     const mod = parts[0] ?? "system";
     const labels = {
         tickets: "Tiket Helpdesk",
+        "sla-policies": "Kebijakan SLA",
         assets: "Inventaris Aset IT",
         maintenances: "Pemeliharaan Aset",
         procurements: "Pengadaan Perangkat",
@@ -79,8 +80,11 @@ const getActionBadge = (name) => {
     const action = parts[1] ?? "general";
     const maps = {
         view: { label: "Lihat Data", class: "bg-sky-500/10 text-sky-600 border-sky-500/20" },
+        "view-all": { label: "Lihat Semua", class: "bg-sky-500/10 text-sky-700 border-sky-500/30" },
         create: { label: "Tambah Data", class: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" },
         update: { label: "Ubah Data", class: "bg-amber-500/10 text-amber-600 border-amber-500/20" },
+        "update-status": { label: "Ubah Status", class: "bg-amber-500/10 text-amber-700 border-amber-500/30" },
+        assign: { label: "Tugaskan PIC", class: "bg-purple-500/10 text-purple-600 border-purple-500/20" },
         delete: { label: "Hapus Data", class: "bg-rose-500/10 text-rose-600 border-rose-500/20" },
         export: { label: "Ekspor Data", class: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20" },
         approve: { label: "Persetujuan", class: "bg-cyan-500/10 text-cyan-600 border-cyan-500/20" },

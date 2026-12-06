@@ -18,6 +18,8 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $request->user()?->loadMissing('employee');
+
         return Inertia::render('Profile/Edit', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
@@ -29,13 +31,28 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validated();
+        $user = $request->user();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ]);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        if ($user->employee) {
+            $user->employee->update([
+                'name' => $validated['name'],
+                'phone' => $validated['phone'] ?? $user->employee->phone,
+            ]);
+        }
+
+        flashMessage('Profil akun berhasil diperbarui.');
 
         return Redirect::route('profile.edit');
     }

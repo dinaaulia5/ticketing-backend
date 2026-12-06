@@ -1,0 +1,151 @@
+id,text,category_code,category_name
+1,"Printer Epson L3210 di ruang pelayanan kertasnya macet dan lampu tinta merah berkedip terus",CAT-HW,Hardware
+2,"Laptop ThinkPad E14 tidak mau menyala sama sekali padahal sudah dicolok charger",CAT-HW,Hardware
+3,"Layar monitor komputer kasir mati mendadak dan muncul bau hangus dari belakang CPU",CAT-HW,Hardware
+4,"Tombol keyboard laptop ada beberapa huruf yang macet tidak bisa ditekan saat mengetik",CAT-HW,Hardware
+5,"Mouse kabel USB tidak terdeteksi di komputer meja administrasi sudah dicoba ganti port tetap mati",CAT-HW,Hardware
+6,"Hasil cetakan printer bergaris putus-putus dan tintanya pudar padahal baru diisi",CAT-HW,Hardware
+7,"Baterai laptop cepat sekali habis dan kembung sehingga casing bawah agak terangkat",CAT-HW,Hardware
+8,"Kipas processor CPU berbunyi sangat berisik lalu komputer tiba-tiba mati sendiri karena panas",CAT-HW,Hardware
+9,"Scanner dokumen di loket pendaftaran tidak menarik kertas dan muncul pesan paper jam",CAT-HW,Hardware
+10,"Adaptor charger laptop kabelnya putus terkelupas dan mengeluarkan percikan api kecil",CAT-HW,Hardware
+11,"Komputer PC desktop bunyi beep berulang kali saat dinyalakan dan layar tetap hitam",CAT-HW,Hardware
+12,"Port USB di bagian depan casing PC longgar sehingga flashdisk sering terputus sendiri",CAT-HW,Hardware
+13,"Layar LCD laptop retak di bagian pojok kanan karena tersenggol di meja kerja",CAT-HW,Hardware
+14,"Printer thermal struk antrean tidak mau mencetak dan indikator error menyala merah",CAT-HW,Hardware
+15,"Touchpad laptop tidak bergerak kursornya padahal tidak terkunci tombol fn",CAT-HW,Hardware
+16,"Hardisk komputer terdengar bunyi klik keras dan sistem gagal booting masuk ke desktop",CAT-HW,Hardware
+17,"Speaker komputer ruang rapat tidak mengeluarkan suara sama sekali saat presentasi",CAT-HW,Hardware
+18,"Webcam eksternal untuk rapat zoom gambarnya buram dan mati nyala saat kabel digerakkan",CAT-HW,Hardware
+19,"UPS komputer server berbunyi alarm terus menerus dan tidak bisa menahan daya saat listrik padam",CAT-HW,Hardware
+20,"Roller penarik kertas printer HP LaserJet aus sehingga menarik beberapa lembar sekaligus",CAT-HW,Hardware
+21,"Monitor komputer berkedip kedip dan warnanya berubah menjadi ungu kebiruan",CAT-HW,Hardware
+22,"Kabel power CPU kendor dan komputer sering restart sendiri ketika meja tersenggol",CAT-HW,Hardware
+23,"RAM komputer berkapasitas kecil sering membuat perangkat fisik hang butuh upgrade memori",CAT-HW,Hardware
+24,"Tombol power pada casing PC macet ke dalam sehingga susah ditekan untuk menghidupkan komputer",CAT-HW,Hardware
+25,"Headset mic untuk layanan call center suaranya kresek-kresek dan sebelah kiri mati",CAT-HW,Hardware
+26,"Barcode scanner di gudang farmasi tidak bisa membaca label obat dan sinarnya redup",CAT-HW,Hardware
+27,"Laptop terasa sangat panas di bagian bawah dan engsel layar sebelah kiri patah",CAT-HW,Hardware
+28,"Cartridge printer warna hitam bocor mengotori bagian dalam mesin cetak",CAT-HW,Hardware
+29,"Proyektor ruang aula lampu indikator lamp merah menyala dan tidak tampil ke layar",CAT-HW,Hardware
+30,"SSD laptop penuh dan terdeteksi bad sector saat dicek kondisi fisiknya",CAT-HW,Hardware
+31,"Kabel HDMI ke monitor kedua tidak menampilkan gambar sudah diganti port tetap no signal",CAT-HW,Hardware
+32,"Keyboard eksternal beberapa tombolnya mengetik ganda sendiri secara acak",CAT-HW,Hardware
+33,"Mesin absensi sidik jari di lobi utama layarnya gelap tidak merespon sentuhan",CAT-HW,Hardware
+34,"Fan pendingin casing PC mati tidak berputar sehingga suhu komputer naik cepat",CAT-HW,Hardware
+35,"Printer dot matrix untuk cetak faktur jarum head-nya patah sehingga tulisan terpotong",CAT-HW,Hardware
+36,"Koneksi Wi-Fi di lantai dua sering putus nyambung sendiri setiap sepuluh menit sekali",CAT-NET,Jaringan
+37,"Tidak bisa akses internet sama sekali di seluruh komputer ruangan keuangan sejak pagi",CAT-NET,Jaringan
+38,"Kabel LAN di meja kerja indikator lampunya mati dan status network unplugged",CAT-NET,Jaringan
+39,"Ping ke server lokal request timed out terus sehingga koneksi jaringan sangat lambat",CAT-NET,Jaringan
+40,"Sinyal Wi-Fi kantor tidak terdeteksi di ruang rapat padahal Access Point terlihat menyala",CAT-NET,Jaringan
+41,"Muncul peringatan IP Address conflict di komputer loket saat baru dinyalakan",CAT-NET,Jaringan
+42,"Switch hub di rak jaringan lantai satu lampunya mati semua karena adaptor switch rusak",CAT-NET,Jaringan
+43,"Internet sangat lemot untuk membuka website dan mengunggah dokumen ke cloud",CAT-NET,Jaringan
+44,"Konektor RJ45 kabel LAN patah penguncinya sehingga kabel sering terlepas dari port PC",CAT-NET,Jaringan
+45,"Koneksi VPN untuk akses sistem dari luar kantor gagal tersambung dengan error timeout",CAT-NET,Jaringan
+46,"Komputer tidak mendapatkan IP otomatis dari DHCP server dan tertulis limited access",CAT-NET,Jaringan
+47,"SSID Wi-Fi tamu tidak bisa login ke halaman captive portal saat memasukkan voucher",CAT-NET,Jaringan
+48,"Kecepatan download dan upload jaringan turun drastis menjadi di bawah satu mbps",CAT-NET,Jaringan
+49,"Access Point di koridor timur lampu indikatornya berkedip oranye dan tidak memancarkan sinyal",CAT-NET,Jaringan
+50,"Port switch nomor delapan di ruang server tidak menyala ketika dicolok kabel patch cord",CAT-NET,Jaringan
+51,"Kabel jaringan di bawah meja terinjak kursi dan putus di bagian tengahnya",CAT-NET,Jaringan
+52,"Tidak bisa melakukan ping atau sharing folder antar komputer dalam satu jaringan LAN",CAT-NET,Jaringan
+53,"Printer jaringan tidak bisa diakses dari komputer lain karena alamat IP printer berubah",CAT-NET,Jaringan
+54,"Koneksi internet hanya bisa membuka situs tertentu sedangkan aplikasi berbasis web gagal load",CAT-NET,Jaringan
+55,"Router mikrotik mengalami packet loss tinggi saat jam sibuk pagi hari",CAT-NET,Jaringan
+56,"Membutuhkan penambahan titik kabel LAN baru untuk meja staf administrasi yang baru",CAT-NET,Jaringan
+57,"Password Wi-Fi internal divisi perlu direset dan dikonfigurasi ulang pada perangkat baru",CAT-NET,Jaringan
+58,"Koneksi internet terputus total di gedung B sedangkan gedung A masih normal",CAT-NET,Jaringan
+59,"Bandwidth jaringan terpakai penuh sehingga telekonferensi video menjadi patah patah",CAT-NET,Jaringan
+60,"DNS server tidak merespon menyebabkan browser menampilkan pesan DNS_PROBE_FINISHED_NXDOMAIN",CAT-NET,Jaringan
+61,"Kabel fiber optik penghubung antar gedung putus terkena pekerjaan renovasi plafon",CAT-NET,Jaringan
+62,"Laptop bisa tersambung ke Wi-Fi tetapi muncul tanda seru kuning no internet access",CAT-NET,Jaringan
+63,"Perlu setting VLAN baru untuk memisahkan jaringan komputer kasir dan jaringan tamu",CAT-NET,Jaringan
+64,"Access point sering restart sendiri sehingga koneksi nirkabel karyawan terganggu",CAT-NET,Jaringan
+65,"Akses ke server lokal melalui alamat IP gagal dan muncul pesan connection refused pada firewall",CAT-NET,Jaringan
+66,"Koneksi LAN hanya terbaca 10 Mbps padahal seharusnya gigabit 1000 Mbps",CAT-NET,Jaringan
+67,"Jaringan intranet tidak bisa terhubung ke mesin absensi pusat melalui TCP/IP",CAT-NET,Jaringan
+68,"Mohon pengecekan crimping ulang kabel UTP di ruang arsip karena koneksi sering hilang",CAT-NET,Jaringan
+69,"Sinyal Wi-Fi sangat lemah di ruang pojok perlu pemasangan repeater atau access point tambahan",CAT-NET,Jaringan
+70,"Koneksi jaringan lokal terputus setiap kali ada komputer lain melakukan transfer file besar",CAT-NET,Jaringan
+71,"Aplikasi sistem informasi ERP tidak bisa login padahal username dan password sudah benar",CAT-SOFT,Software & Aplikasi
+72,"Microsoft Excel error not responding dan menutup sendiri saat membuka file laporan besar",CAT-SOFT,Software & Aplikasi
+73,"Muncul error 500 internal server error ketika menyimpan transaksi pada modul keuangan",CAT-SOFT,Software & Aplikasi
+74,"Aplikasi email Outlook gagal sinkronisasi dan tidak bisa menerima atau mengirim email baru",CAT-SOFT,Software & Aplikasi
+75,"Lisensi Microsoft Office sudah kedaluwarsa sehingga muncul notifikasi activation failed",CAT-SOFT,Software & Aplikasi
+76,"Sistem operasi Windows mengalami blue screen setelah melakukan update sistem semalam",CAT-SOFT,Software & Aplikasi
+77,"Browser Google Chrome sering crash dan menampilkan halaman error out of memory",CAT-SOFT,Software & Aplikasi
+78,"Membutuhkan instalasi aplikasi pembaca PDF dan software desain grafis untuk divisi humas",CAT-SOFT,Software & Aplikasi
+79,"Aplikasi absensi pegawai di portal web tidak menampilkan rekap data bulan lalu",CAT-SOFT,Software & Aplikasi
+80,"Akun pengguna terkunci di sistem portal karena salah memasukkan kata sandi tiga kali",CAT-SOFT,Software & Aplikasi
+81,"Antivirus mendeteksi malware dan mengkarantina file penting sistem kerja",CAT-SOFT,Software & Aplikasi
+82,"Tombol export ke Excel pada sistem pelaporan aplikasi menghasilkan file yang rusak atau corrupt",CAT-SOFT,Software & Aplikasi
+83,"Aplikasi Zoom meeting meminta update versi terbaru dan gagal bergabung ke ruang rapat",CAT-SOFT,Software & Aplikasi
+84,"Password akun email kantor lupa dan perlu direset ulang oleh administrator sistem",CAT-SOFT,Software & Aplikasi
+85,"Sistem operasi berjalan sangat lambat saat startup karena banyak program berjalan di latar belakang",CAT-SOFT,Software & Aplikasi
+86,"Driver printer belum terpasang di Windows baru sehingga aplikasi tidak menemukan perangkat cetak",CAT-SOFT,Software & Aplikasi
+87,"Aplikasi akuntansi menampilkan pesan database connection failed saat dibuka di komputer staf",CAT-SOFT,Software & Aplikasi
+88,"File dokumen Word berubah format berantakan setelah aplikasi Office diperbarui",CAT-SOFT,Software & Aplikasi
+89,"Notifikasi popup iklan terus bermunculan di browser akibat ekstensi adware yang terpasang",CAT-SOFT,Software & Aplikasi
+90,"Aplikasi portal helpdesk gagal mengunggah lampiran foto dengan pesan file terlalu besar",CAT-SOFT,Software & Aplikasi
+91,"Windows meminta aktivasi lisensi sistem operasi dan watermark muncul di pojok kanan layar",CAT-SOFT,Software & Aplikasi
+92,"Menu approval pengadaan tidak muncul di dashboard akun kepala divisi padahal sudah login",CAT-SOFT,Software & Aplikasi
+93,"Aplikasi kasir mengalami freeze saat memproses pembayaran dan transaksi menjadi ganda",CAT-SOFT,Software & Aplikasi
+94,"Perlu pembuatan akun user baru dan pemberian hak akses modul laporan untuk pegawai baru",CAT-SOFT,Software & Aplikasi
+95,"Software kompresi arsip RAR tidak terpasang sehingga lampiran dokumen zip gagal dibuka",CAT-SOFT,Software & Aplikasi
+96,"Sesi login aplikasi web selalu keluar sendiri baru beberapa menit digunakan",CAT-SOFT,Software & Aplikasi
+97,"Data tanggal pada aplikasi laporan tersimpan mundur satu hari karena perbedaan timezone sistem",CAT-SOFT,Software & Aplikasi
+98,"Microsoft Word tidak bisa menyimpan file dengan pesan read only dan permission denied",CAT-SOFT,Software & Aplikasi
+99,"Aplikasi video call dan audio pada Teams tidak mendeteksi izin mikrofon di pengaturan Windows",CAT-SOFT,Software & Aplikasi
+100,"Query pencarian data pegawai di sistem informasi berjalan sangat lama dan timeout",CAT-SOFT,Software & Aplikasi
+101,"Membutuhkan pembaruan patch keamanan pada aplikasi web server internal",CAT-SOFT,Software & Aplikasi
+102,"Tampilan tabel pada halaman dashboard aplikasi berantakan ketika dibuka di layar laptop kecil",CAT-SOFT,Software & Aplikasi
+103,"Aplikasi pajak e-Faktur gagal menjalankan update modul dan muncul kode error Java",CAT-SOFT,Software & Aplikasi
+104,"Kotak masuk email penuh melebihi kuota sehingga email eksternal tertolak",CAT-SOFT,Software & Aplikasi
+105,"Aplikasi scanner bawaan Windows tidak merespon saat tombol scan diklik",CAT-SOFT,Software & Aplikasi
+106,"Laptop saya rusak tidak bisa menyala sama sekali padahal baterai penuh",CAT-HW,Hardware
+107,"Layar monitor PC kantor berkedip dan bergaris hijau di tengah layar",CAT-HW,Hardware
+108,"Printer Brother di ruang HRD mengeluarkan bunyi berderit dan kertas robek",CAT-HW,Hardware
+109,"Keyboard laptop beberapa tombol angka tidak berfungsi saat diketik",CAT-HW,Hardware
+110,"Adaptor laptop terasa sangat panas lalu pengisian baterai berhenti",CAT-HW,Hardware
+111,"Kipas laptop berbunyi keras dan bodi casing terasa sangat panas",CAT-HW,Hardware
+112,"Komputer kasir tidak mau booting dan muncul pesan harddisk not found",CAT-HW,Hardware
+113,"Kabel VGA monitor longgar sehingga tampilan layar berubah kekuningan",CAT-HW,Hardware
+114,"Mouse wireless tidak bergerak kursornya meskipun baterai baru diganti",CAT-HW,Hardware
+115,"Slot RAM pada motherboard kotor menyebabkan PC tidak tampil ke monitor",CAT-HW,Hardware
+116,"Printer label barcode mencetak hasil miring dan sensor kertas error",CAT-HW,Hardware
+117,"Baterai UPS ruangan IT sudah lemah dan langsung mati saat listrik turun",CAT-HW,Hardware
+118,"Tombol klik kiri touchpad laptop keras dan tidak membalas klik",CAT-HW,Hardware
+119,"Headset teknisi mikrofonnya tidak menangkap suara saat panggilan masuk",CAT-HW,Hardware
+120,"Power supply CPU meletup kecil dan komputer langsung padam total",CAT-HW,Hardware
+121,"Wi-Fi ruangan direksi tidak bisa tersambung dan meminta ulang kata sandi jaringan",CAT-NET,Jaringan
+122,"Koneksi internet kantor putus total sejak pemadaman listrik di ruang server",CAT-NET,Jaringan
+123,"Kabel LAN yang terhubung ke komputer resepsionis statusnya disconnected terus",CAT-NET,Jaringan
+124,"Jaringan Wi-Fi lantai tiga sangat lambat dan sering RTO saat ping gateway",CAT-NET,Jaringan
+125,"Switch jaringan di lemari rack lantai dua hang dan perlu direstart agar internet jalan",CAT-NET,Jaringan
+126,"Komputer tidak dapat mengakses folder bersama di server jaringan lokal",CAT-NET,Jaringan
+127,"Sinyal Wi-Fi hilang timbul di area ruang rapat utama setiap pagi",CAT-NET,Jaringan
+128,"Akses VPN kantor gagal otentikasi dan memunculkan error jaringan tidak ditemukan",CAT-NET,Jaringan
+129,"Port RJ45 di tembok meja kerja rusak sehingga kabel LAN tidak mengunci",CAT-NET,Jaringan
+130,"Koneksi internet tiba-tiba melambat parah saat jam operasional pelayanan",CAT-NET,Jaringan
+131,"Router Wi-Fi ruang tunggu tamu tidak memancarkan SSID jaringan sama sekali",CAT-NET,Jaringan
+132,"Terjadi konflik alamat IP pada komputer pendaftaran dan bagian kasir",CAT-NET,Jaringan
+133,"Jaringan intranet lokal tidak tersambung ke server database pusat",CAT-NET,Jaringan
+134,"Kabel fiber optik backbone gedung putus menyebabkan internet seluruh lantai mati",CAT-NET,Jaringan
+135,"Permintaan konfigurasi jaringan Wi-Fi dan IP statis untuk perangkat baru",CAT-NET,Jaringan
+136,"Aplikasi sistem informasi tidak bisa login dan muncul pesan session expired",CAT-SOFT,Software & Aplikasi
+137,"Program Microsoft Word mengalami freeze not responding saat menyimpan dokumen",CAT-SOFT,Software & Aplikasi
+138,"Sistem portal kepegawaian menampilkan error 404 page not found saat diklik",CAT-SOFT,Software & Aplikasi
+139,"Aplikasi email desktop gagal mengunduh lampiran dan sinkronisasi terhenti",CAT-SOFT,Software & Aplikasi
+140,"Windows terus meminta restart untuk menyelesaikan pembaruan sistem operasi",CAT-SOFT,Software & Aplikasi
+141,"Software PDF editor meminta aktivasi lisensi ulang setelah pembaruan",CAT-SOFT,Software & Aplikasi
+142,"Aplikasi kasir menampilkan pesan database timeout ketika cetak struk",CAT-SOFT,Software & Aplikasi
+143,"Browser Edge selalu menutup paksa saat membuka halaman dashboard pelaporan",CAT-SOFT,Software & Aplikasi
+144,"Membutuhkan instalasi software Microsoft Office dan antivirus di komputer baru",CAT-SOFT,Software & Aplikasi
+145,"Lupa password akun portal layanan internal dan butuh reset kata sandi",CAT-SOFT,Software & Aplikasi
+146,"Aplikasi akuntansi gagal impor file CSV karena format kolom tidak terbaca",CAT-SOFT,Software & Aplikasi
+147,"Update Windows gagal terpasang dan melakukan rollback terus saat startup",CAT-SOFT,Software & Aplikasi
+148,"Sistem informasi inventaris lambat memuat data tabel lebih dari satu menit",CAT-SOFT,Software & Aplikasi
+149,"Aplikasi Zoom tidak menampilkan kamera padahal izin aplikasi sudah aktif",CAT-SOFT,Software & Aplikasi
+150,"File laporan Excel yang diunduh dari portal sistem tidak bisa dibuka",CAT-SOFT,Software & Aplikasi

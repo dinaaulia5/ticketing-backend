@@ -17,7 +17,7 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
-        if (!$user || $user->role !== 'admin') {
+        if (! $user || ! $user->hasRole(['Super Admin', 'super-admin'])) {
             abort(403, 'Unauthorized');
         }
 

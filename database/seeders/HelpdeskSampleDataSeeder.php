@@ -90,13 +90,13 @@ class HelpdeskSampleDataSeeder extends Seeder
                 'division' => 'Divisi Keuangan dan Akuntansi',
                 'position' => 'Staf Rekonsiliasi Kas',
                 'departement_code' => 'FIN',
-                'phone' => '081298765432',
+                'phone' => '082298469495',
                 'employee_status' => 'active',
             ]
         );
 
         $userAhmad = User::firstOrCreate(
-            ['email' => 'ahmad.fauzi@company.id'],
+            ['email' => '411253006@mahasiswa.undira.ac.id'],
             [
                 'id' => (string) Str::uuid(),
                 'name' => 'Ahmad Fauzi, S.E.',

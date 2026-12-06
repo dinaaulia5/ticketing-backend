@@ -44,6 +44,7 @@ import {
     IconCircleCheck,
     IconLock,
     IconClock,
+    IconAlertTriangle,
     IconDotsVertical,
 } from "@tabler/icons-vue";
 
@@ -56,6 +57,7 @@ import {
 } from "@/Components/ui/dropdown-menu";
 
 import { deleteAction, formatDateIndo } from "@/lib/utils";
+import { can } from "@/lib/permissions";
 import CreateModalTicket from "./Create.vue";
 import CardStat from "@/Components/CardStat.vue";
 
@@ -132,9 +134,30 @@ const params = reactive({
     page: props.state.page ?? 1,
     search: props.state.search ?? "",
     load: props.state.load ?? 10,
-    field: props.state.field ?? "created_at",
-    direction: props.state.direction ?? "desc",
+    field: props.state.field ?? "edf",
+    direction: props.state.direction ?? "asc",
 });
+
+const isEdfMode = computed(() => params.field === "edf");
+
+const switchSortMode = (mode) => {
+    if (mode === "edf") {
+        params.field = "edf";
+        params.direction = "asc";
+    } else {
+        params.field = "created_at";
+        params.direction = "desc";
+    }
+
+    params.page = 1;
+
+    router.get(route("tickets.index"), params, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        only: ["tickets", "state"],
+    });
+};
 
 const onSortTable = (field) => {
     if (params.field === field) {
@@ -186,6 +209,109 @@ const getPercentage = (value) => {
     if (!total) return "0.0";
 
     return ((value / total) * 100).toFixed(1);
+};
+
+const formatDurationId = (totalMinutes) => {
+    const absMin = Math.max(1, Math.round(Math.abs(totalMinutes)));
+    const days = Math.floor(absMin / 1440);
+    const hours = Math.floor((absMin % 1440) / 60);
+    const minutes = absMin % 60;
+
+    if (days > 0) return hours > 0 ? `${days}h ${hours}j` : `${days} hari`;
+    if (hours > 0) return minutes > 0 ? `${hours}j ${minutes}m` : `${hours} jam`;
+
+    return `${minutes} menit`;
+};
+
+const getSlaBadge = (ticket) => {
+    const sla = ticket.sla_tracking;
+
+    if (!sla) {
+        return {
+            label: "Tanpa SLA",
+            sublabel: null,
+            badgeClass: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+            kind: "none",
+        };
+    }
+
+    if (ticket.status === "resolved" || ticket.status === "closed") {
+        const isBreached =
+            sla.status === "breached" ||
+            Boolean(
+                sla.resolved_time &&
+                    sla.due_time &&
+                    new Date(sla.resolved_time) > new Date(sla.due_time),
+            );
+
+        if (isBreached) {
+            return {
+                label: "Terlambat SLA",
+                sublabel: sla.resolved_time
+                    ? formatDateIndo(sla.resolved_time)
+                    : null,
+                badgeClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+                kind: "done_breached",
+            };
+        }
+
+        return {
+            label: "Tepat Waktu",
+            sublabel: sla.policy?.name || null,
+            badgeClass:
+                "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+            kind: "done_ok",
+        };
+    }
+
+    if (ticket.status === "pending" || sla.status === "paused") {
+        return {
+            label: "SLA Dijeda",
+            sublabel: sla.due_time
+                ? `Batas: ${formatDateIndo(sla.due_time)}`
+                : "Menunggu proses",
+            badgeClass: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+            kind: "paused",
+        };
+    }
+
+    if (!sla.due_time) {
+        return {
+            label: "Tanpa Tenggat",
+            sublabel: null,
+            badgeClass: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
+            kind: "none",
+        };
+    }
+
+    const diffMinutes = (new Date(sla.due_time).getTime() - Date.now()) / 60000;
+
+    if (diffMinutes < 0) {
+        return {
+            label: `Lewat ${formatDurationId(diffMinutes)}`,
+            sublabel: formatDateIndo(sla.due_time),
+            badgeClass:
+                "bg-rose-500/15 text-rose-600 dark:text-rose-400 ring-1 ring-rose-500/30",
+            kind: "overdue",
+        };
+    }
+
+    if (diffMinutes <= 120) {
+        return {
+            label: `Sisa ${formatDurationId(diffMinutes)}`,
+            sublabel: formatDateIndo(sla.due_time),
+            badgeClass:
+                "bg-amber-500/15 text-amber-700 dark:text-amber-400 ring-1 ring-amber-500/30",
+            kind: "critical",
+        };
+    }
+
+    return {
+        label: `Sisa ${formatDurationId(diffMinutes)}`,
+        sublabel: formatDateIndo(sla.due_time),
+        badgeClass: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+        kind: "normal",
+    };
 };
 
 /*
@@ -310,7 +436,7 @@ const getPercentage = (value) => {
                         :icon="IconCategory"
                     />
 
-                    <Button variant="cyan" size="xl" @click="openCreateModal">
+                    <Button v-if="can('tickets.create')" variant="cyan" size="xl" @click="openCreateModal">
                         <IconPlus class="size-4" />
                         {{ pageSettings.create }}
                     </Button>
@@ -322,7 +448,33 @@ const getPercentage = (value) => {
                     :state="state"
                     route-name="tickets.index"
                     :only="['tickets', 'state']"
-                />
+                >
+                    <div
+                        class="flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
+                        title="EDF mengurutkan tiket aktif berdasarkan tenggat SLA paling dekat terlebih dahulu"
+                    >
+                        <Button
+                            type="button"
+                            size="sm"
+                            :variant="isEdfMode ? 'cyan' : 'ghost'"
+                            class="h-8 gap-1.5 text-xs font-medium"
+                            @click="switchSortMode('edf')"
+                        >
+                            <IconClock class="size-3.5" />
+                            Antrean EDF
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            :variant="!isEdfMode ? 'secondary' : 'ghost'"
+                            class="h-8 gap-1.5 text-xs font-medium"
+                            @click="switchSortMode('latest')"
+                        >
+                            <IconArrowsDownUp class="size-3.5" />
+                            Terbaru
+                        </Button>
+                    </div>
+                </Filter>
 
                 <ShowFilter :params="params" />
             </CardHeader>
@@ -398,6 +550,23 @@ const getPercentage = (value) => {
                                     >
                                         Status
                                         <IconArrowsDownUp class="ml-2 size-4" />
+                                    </Button>
+                                </TableHead>
+
+                                <!-- SLA Deadline (EDF) -->
+                                <TableHead>
+                                    <Button
+                                        variant="ghost"
+                                        class="inline-flex group"
+                                        :class="
+                                            isEdfMode
+                                                ? 'text-cyan-600 dark:text-cyan-400'
+                                                : ''
+                                        "
+                                        @click="switchSortMode('edf')"
+                                    >
+                                        Tenggat SLA
+                                        <IconClock class="ml-2 size-4" />
                                     </Button>
                                 </TableHead>
 
@@ -544,6 +713,50 @@ const getPercentage = (value) => {
                                     </span>
                                 </TableCell>
 
+                                <!-- SLA Deadline (EDF) -->
+                                <TableCell>
+                                    <div class="flex flex-col gap-0.5">
+                                        <span
+                                            class="inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                            :class="
+                                                getSlaBadge(ticket).badgeClass
+                                            "
+                                        >
+                                            <IconAlertTriangle
+                                                v-if="
+                                                    getSlaBadge(ticket).kind ===
+                                                        'overdue' ||
+                                                    getSlaBadge(ticket).kind ===
+                                                        'critical'
+                                                "
+                                                class="size-3.5"
+                                            />
+                                            <IconPlayerPause
+                                                v-else-if="
+                                                    getSlaBadge(ticket).kind ===
+                                                    'paused'
+                                                "
+                                                class="size-3.5"
+                                            />
+                                            <IconCircleCheck
+                                                v-else-if="
+                                                    getSlaBadge(ticket).kind ===
+                                                    'done_ok'
+                                                "
+                                                class="size-3.5"
+                                            />
+                                            <IconClock v-else class="size-3.5" />
+                                            {{ getSlaBadge(ticket).label }}
+                                        </span>
+                                        <span
+                                            v-if="getSlaBadge(ticket).sublabel"
+                                            class="text-[11px] text-muted-foreground"
+                                        >
+                                            {{ getSlaBadge(ticket).sublabel }}
+                                        </span>
+                                    </div>
+                                </TableCell>
+
                                 <!-- Reporter -->
                                 <TableCell>
                                     {{ ticket.user?.name || "-" }}
@@ -595,6 +808,7 @@ const getPercentage = (value) => {
 
                                                 <!-- Edit -->
                                                 <DropdownMenuItem
+                                                    v-if="can('tickets.update')"
                                                     @select="
                                                         openEditModal(ticket)
                                                     "
@@ -606,10 +820,11 @@ const getPercentage = (value) => {
                                                     Edit
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuSeparator />
+                                                <DropdownMenuSeparator v-if="can('tickets.delete')" />
 
                                                 <!-- Hapus -->
                                                 <AlertAction
+                                                    v-if="can('tickets.delete')"
                                                     :action="
                                                         () =>
                                                             deleteAction(
@@ -654,7 +869,7 @@ const getPercentage = (value) => {
                     <span class="font-medium">
                         {{ meta.total ?? 0 }}
                     </span>
-                    Kategori
+                    Tiket
                 </p>
 
                 <div class="overflow-x-auto">

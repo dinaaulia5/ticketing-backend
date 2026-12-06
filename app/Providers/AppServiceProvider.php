@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,5 +23,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Super Admin selalu memiliki akses penuh di Gate Laravel & Spatie
+        Gate::before(function ($user, $ability) {
+            return $user->hasRole(['Super Admin', 'super-admin']) ? true : null;
+        });
     }
 }

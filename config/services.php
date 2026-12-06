@@ -40,4 +40,9 @@ return [
         'url' => env('FONNTE_URL', 'https://api.fonnte.com/send'),
     ],
 
+    'ml' => [
+        'python_path' => env('ML_PYTHON_PATH', 'python'),
+        'predict_script' => base_path('ml/predict.py'),
+    ],
+
 ];

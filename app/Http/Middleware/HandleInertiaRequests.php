@@ -67,6 +67,31 @@ class HandleInertiaRequests extends Middleware
                     : [],
             ],
 
+            'notifications' => fn() => $user
+                ? [
+                    'unread_count' => $user->unreadNotifications()->count(),
+                    'items' => $user->notifications()
+                        ->latest()
+                        ->take(8)
+                        ->get()
+                        ->map(function ($notif) {
+                            $data = $notif->data ?? [];
+
+                            return [
+                                'id' => $notif->id,
+                                'type' => $data['type'] ?? 'info',
+                                'badge' => $data['badge'] ?? 'Info',
+                                'title' => $data['title'] ?? 'Notifikasi Sistem',
+                                'desc' => $data['desc'] ?? '',
+                                'url' => $data['url'] ?? null,
+                                'time' => $notif->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
+                                'read' => ! is_null($notif->read_at),
+                            ];
+                        })
+                        ->values(),
+                ]
+                : ['unread_count' => 0, 'items' => []],
+
             'flash_message' => fn() => [
                 'message' => $request->session()->get('message'),
                 'type' => $request->session()->get('type'),

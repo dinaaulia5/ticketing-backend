@@ -5,6 +5,7 @@ namespace App\Models\Ticket;
 use App\Models\Master\Category;
 use App\Models\Master\Subsystem;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasFilter;
 use App\Traits\HasSorting;
@@ -159,5 +160,37 @@ class Ticket extends Model
     public function procurementRequests(): HasMany
     {
         return $this->hasMany(\App\Models\Procurement\ProcurementRequest::class, 'ticket_id');
+    }
+
+    /**
+     * Earliest Deadline First (EDF) queue ordering:
+     * 1. Active running tickets (`open`, `in_progress`) sorted by earliest SLA `due_time` first (overdue at top).
+     * 2. Paused tickets (`pending`) sorted by earliest SLA `due_time`.
+     * 3. Completed tickets (`resolved`, `closed`) sorted by newest `created_at`.
+     */
+    public function scopeOrderByEdf(Builder $query, string $direction = 'asc'): Builder
+    {
+        $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+
+        return $query
+            ->orderByRaw("
+                CASE
+                    WHEN status IN ('open', 'in_progress') THEN 0
+                    WHEN status = 'pending' THEN 1
+                    ELSE 2
+                END ASC
+            ")
+            ->orderByRaw("
+                CASE
+                    WHEN status IN ('open', 'in_progress', 'pending') THEN (
+                        SELECT due_time
+                        FROM ticket_sla_tracking
+                        WHERE ticket_sla_tracking.ticket_id = tickets.id
+                        LIMIT 1
+                    )
+                    ELSE NULL
+                END {$dir} NULLS LAST
+            ")
+            ->orderBy('created_at', 'desc');
     }
 }

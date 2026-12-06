@@ -49,7 +49,7 @@ const categoryDonutOptions = computed(() => ({
                         fontWeight: "700",
                         color: "#0F172A",
                         offsetY: -10,
-                        formatter: () => `${props.data.total ?? 148}`,
+                        formatter: () => `${props.data.total ?? 0}`,
                     },
                     total: {
                         show: true,
@@ -57,7 +57,7 @@ const categoryDonutOptions = computed(() => ({
                         fontSize: "12px",
                         fontWeight: "500",
                         color: "#64748B",
-                        formatter: () => `${props.data.total ?? 148}`,
+                        formatter: () => `${props.data.total ?? 0}`,
                     },
                 },
             },
@@ -71,15 +71,26 @@ const categoryDonutOptions = computed(() => ({
     },
 }));
 
-const categoryDonutSeries = computed(() => props.data.series);
+const paletteColors = ["#06B6D4", "#3B82F6", "#14B8A6", "#F59E0B", "#94A3B8"];
 
-const categoryLegendItems = computed(() => [
-    { name: "Hardware", percentage: "32%", color: "#06B6D4" },
-    { name: "Software", percentage: "28%", color: "#3B82F6" },
-    { name: "Network", percentage: "18%", color: "#14B8A6" },
-    { name: "Account", percentage: "12%", color: "#F59E0B" },
-    { name: "Lainnya", percentage: "10%", color: "#94A3B8" },
-]);
+const categoryDonutSeries = computed(() => {
+    const series = props.data.series ?? [];
+    const hasPositive = series.some((v) => v > 0);
+    return hasPositive ? series : [0];
+});
+
+const categoryLegendItems = computed(() => {
+    const labels = props.data.labels ?? [];
+    const series = props.data.series ?? [];
+    const counts = props.data.counts ?? [];
+
+    return labels.map((name, idx) => ({
+        name,
+        percentage: `${series[idx] ?? 0}%`,
+        count: counts[idx] ?? null,
+        color: paletteColors[idx % paletteColors.length],
+    }));
+});
 </script>
 
 <template>

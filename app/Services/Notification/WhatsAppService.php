@@ -221,4 +221,37 @@ class WhatsAppService
 
         $this->send($phone, $msg);
     }
+
+    /**
+     * 4. Notifikasi Peringatan Mendekati SLA / SLA Breached (Ke Teknisi PIC & Admin)
+     */
+    public function notifySlaAlert(User $recipient, Ticket $ticket, string $alertType, int $remainingMinutes = 0): void
+    {
+        $recipient->loadMissing('employee');
+        $phone = $recipient->employee?->phone;
+
+        if (empty($phone)) {
+            return;
+        }
+
+        $dueTime = $ticket->slaTracking?->due_time?->format('d/m/Y H:i') ?? '-';
+        $statusHeader = $alertType === 'breached'
+            ? "🚨 *PERINGATAN: SLA TERLAMPAUI*"
+            : "⚠️ *PERINGATAN: MENDEKATI BATAS SLA*";
+
+        $timeInfo = $alertType === 'breached'
+            ? "Tiket ini telah *melewati batas waktu SLA*."
+            : "Sisa waktu penanganan sekitar *{$remainingMinutes} menit* lagi.";
+
+        $msg = "Halo *{$recipient->name}*,\n\n";
+        $msg .= "{$statusHeader}\n";
+        $msg .= "{$timeInfo}\n\n";
+        $msg .= "📌 *No. Tiket*  : `{$ticket->ticket_number}`\n";
+        $msg .= "📋 *Judul*      : {$ticket->title}\n";
+        $msg .= "⚡ *Prioritas*  : " . ucfirst($ticket->priority ?? 'Medium') . "\n";
+        $msg .= "⏱️ *Tenggat SLA*: {$dueTime} WIB\n\n";
+        $msg .= "Mohon segera ditindaklanjuti di sistem Helpdesk IT.";
+
+        $this->send($phone, $msg);
+    }
 }

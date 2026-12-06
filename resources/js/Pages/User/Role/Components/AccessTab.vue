@@ -135,6 +135,7 @@ const filteredPermissionModules = computed(() => {
 const moduleLabel = (module) => {
     const labels = {
         tickets: "Tiket Helpdesk",
+        "sla-policies": "Kebijakan SLA",
         assets: "Inventaris Aset IT",
         maintenances: "Pemeliharaan & Servis",
         procurements: "Pengadaan Perangkat",
@@ -158,8 +159,11 @@ const moduleLabel = (module) => {
 const actionLabel = (action) => {
     const labels = {
         view: "Lihat",
+        "view-all": "Lihat Semua",
         create: "Tambah",
         update: "Ubah",
+        "update-status": "Ubah Status",
+        assign: "Tugaskan PIC",
         delete: "Hapus",
         export: "Export",
         approve: "Approve",

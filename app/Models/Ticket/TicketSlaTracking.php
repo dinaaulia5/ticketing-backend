@@ -21,6 +21,8 @@ class TicketSlaTracking extends Model
         'status',
         'paused_at',
         'total_paused_seconds',
+        'near_breach_notified_at',
+        'breached_notified_at',
     ];
 
     protected function casts(): array
@@ -31,6 +33,8 @@ class TicketSlaTracking extends Model
             'resolved_time' => 'datetime',
             'paused_at' => 'datetime',
             'total_paused_seconds' => 'integer',
+            'near_breach_notified_at' => 'datetime',
+            'breached_notified_at' => 'datetime',
         ];
     }
 

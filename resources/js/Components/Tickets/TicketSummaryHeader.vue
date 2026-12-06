@@ -14,6 +14,7 @@ import {
     IconFolder,
 } from "@tabler/icons-vue";
 import { formatDateIndo } from "@/lib/utils";
+import { can } from "@/lib/permissions";
 import { toast } from "vue-sonner";
 
 const props = defineProps({
@@ -152,8 +153,12 @@ const statusMeta = computed(() => {
             </div>
 
             <!-- Right Actions -->
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+            <div
+                v-if="can('tickets.update') || can('tickets.assign') || can('tickets.update-status')"
+                class="flex flex-wrap items-center gap-2.5 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800"
+            >
                 <Button
+                    v-if="can('tickets.update')"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -165,6 +170,7 @@ const statusMeta = computed(() => {
                 </Button>
 
                 <Button
+                    v-if="can('tickets.assign')"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -176,6 +182,7 @@ const statusMeta = computed(() => {
                 </Button>
 
                 <Button
+                    v-if="can('tickets.update-status')"
                     type="button"
                     variant="cyan"
                     size="sm"

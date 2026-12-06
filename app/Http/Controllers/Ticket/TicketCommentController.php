@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ticket\TicketCommentRequest;
 use App\Models\Ticket\Ticket;
 use App\Models\Ticket\TicketHistory;
+use App\Services\Notification\TicketNotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,12 +15,12 @@ use Throwable;
 
 class TicketCommentController extends Controller
 {
-    public function store(TicketCommentRequest $request, Ticket $ticket): RedirectResponse
+    public function store(TicketCommentRequest $request, Ticket $ticket, TicketNotificationService $notificationService): RedirectResponse
     {
         try {
-            DB::transaction(function () use ($request, $ticket) {
-                $user = Auth::user();
+            $user = Auth::user();
 
+            DB::transaction(function () use ($request, $ticket, $user) {
                 $ticket->comments()->create([
                     'user_id' => $user->id,
                     'comment' => $request->comment,
@@ -34,6 +35,11 @@ class TicketCommentController extends Controller
                     'description' => 'Komentar ditambahkan.',
                 ]);
             });
+
+            if ($user) {
+                $ticket->loadMissing(['creator', 'user']);
+                $notificationService->notifyCommentAdded($ticket, $user, $request->boolean('is_internal'));
+            }
 
             flashMessage(MessageType::CREATED->message('Komentar'));
             return back();

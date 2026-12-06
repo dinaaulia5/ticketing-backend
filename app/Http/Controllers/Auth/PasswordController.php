@@ -24,6 +24,8 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        flashMessage('Kata sandi berhasil diperbarui.');
+
         return back();
     }
 }

@@ -175,7 +175,7 @@ const url = computed(() => page.url);
             </div>
 
             <!-- User avatar -->
-            <Link href="#">
+            <Link :href="route('profile.edit')">
                 <Avatar>
                     <AvatarFallback>
                         {{ auth?.name?.substring(0, 1) ?? "U" }}
